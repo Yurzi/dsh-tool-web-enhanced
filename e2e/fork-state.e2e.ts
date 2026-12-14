@@ -21,10 +21,8 @@ it('real user fork owns its selection and provider list; persisted resume never 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Return a short response.' }], source: { kind: 'user' } }))
     await agent.whenIdle()
   }
-  const visible = async (active: Host, agent: Agent) => {
-    const toolSet = await active.ctx.tools.resolve({ agent, modelSelection: agent.model.current()!, signal: new AbortController().signal })
-    try { return [...toolSet.view(agent).keys()] } finally { toolSet.dispose() }
-  }
+  const visible = async (active: Host, agent: Agent) =>
+    active.ctx.tools.getAll(agent).map(tool => tool.name)
   const list = async (active: Host, agent: Agent) => {
     const result = await toolCall(active.ctx, { name: FETCH.tools.list, arguments: {}, callId: ToolCallId('fork-list-' + agent.id), agent, signal: new AbortController().signal })
     expect(result.isError, JSON.stringify(result)).toBe(false)

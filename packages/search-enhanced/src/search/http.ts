@@ -19,7 +19,7 @@ export const transport = createTransport(searchErrors, {
   },
 })
 
-export const { withDeadline, readJson, requestJson, invalidResponse } = transport
+export const { withDeadline, readJson, requestJson, exchangeJson, statusFailure, invalidResponse } = transport
 
 export const mcp = createMcpClient(transport, searchErrors, {
   clientInfo: { name: SEARCH.packageName, version: __PLUGIN_VERSION__ },

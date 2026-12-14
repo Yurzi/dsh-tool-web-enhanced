@@ -81,7 +81,7 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Composer search
     const scope = (require('@deepseek-ai/dsh-scope') as { scopeOf: typeof scopeOf }).scopeOf(agent.ctx)
     expect(scope).toBeDefined()
     expect(ctx.tools.get('web_search', scope)).toBeUndefined()
-    expect(ctx.tools.schemas(scope).map(tool => tool.name)).not.toContain('web_search')
+    expect(ctx.tools.getAll(scope).map(tool => tool.name)).not.toContain('web_search')
     expect(ctx.tools.get('web_fetch', scope)).toBeDefined()
     await expect(ctx.agents.withInitiator(agent, () => host!.web.search({ query: 'off session must not search' })))
       .rejects.toMatchObject({ code: 'WEB_PROVIDER_UNAVAILABLE' })
@@ -89,7 +89,7 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Composer search
     const on = await remote.set({ sessionId, connectionId: 'builtin:deepseek-messages', expectedRevision: off.selection.revision })
     expect(on).toMatchObject({ selection: { connectionId: 'builtin:deepseek-messages', revision: 2 }, source: 'session' })
     expect(ctx.tools.get('web_search', scope)).toBeDefined()
-    expect(ctx.tools.schemas(scope).map(tool => tool.name)).toContain('web_search')
+    expect(ctx.tools.getAll(scope).map(tool => tool.name)).toContain('web_search')
     // Exercise the actual request hook before calling the next-step seat; no model/network is mocked.
     await ctx.waterfall('agent/request', { agent, turn: 1, step: 0, signal: new AbortController().signal } as never,
       (async () => ({ provider: 'e2e', model: 'e2e' })) as never)

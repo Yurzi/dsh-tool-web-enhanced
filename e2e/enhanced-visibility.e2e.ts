@@ -19,8 +19,13 @@ const enhanced = [SEARCH.tools.action, SEARCH.tools.list, FETCH.tools.action, FE
 const fixture = (name: string) => join(import.meta.dirname, 'fixtures', name)
 const progress = (step: string) => { appendFileSync(join(artifacts, 'enhanced-visibility-steps.log'), step + '\n') }
 
-function names(host: Host, agent: Agent) {
-  return host.ctx.tools.schemas(agent).map(tool => tool.name).filter(name => enhanced.includes(name)).toSorted()
+async function names(host: Host, agent: Agent, preset?: string) {
+  if (preset === 'ptc') {
+    const assembly = await assembleStep(host.ctx, agent)
+    const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? ''
+    return enhanced.filter(name => sdk.includes(name)).toSorted()
+  }
+  return host.ctx.tools.getAll(agent).map(tool => tool.name).filter(name => enhanced.includes(name)).toSorted()
 }
 
 async function prepareRequest(host: Host, agent: Agent): Promise<void> {
@@ -64,7 +69,7 @@ describe('Enhanced tools in real shipped compositions', () => {
     try {
       const old = await create(host, preset)
       try {
-        expect(names(host, old.agent)).toEqual([])
+        expect(await names(host, old.agent, preset)).toEqual([])
         progress('enable search ' + preset)
         await host.ctx.settings.update(SEARCH.rowId, { enhancedTools: true })
         progress('enable fetch ' + preset)
@@ -74,9 +79,9 @@ describe('Enhanced tools in real shipped compositions', () => {
         try {
           // Request assembly awaits the same selection preparation as the normal loop.
           await prepareRequest(host, fresh.agent)
-          expect(names(host, fresh.agent)).toEqual([...enhanced].toSorted())
+          expect(await names(host, fresh.agent, preset)).toEqual([...enhanced].toSorted())
           await prepareRequest(host, old.agent)
-          expect(names(host, old.agent)).toEqual([])
+          expect(await names(host, old.agent, preset)).toEqual([])
           const assembly = await assembleStep(host.ctx, fresh.agent)
           if (preset === 'ptc') {
             expect(assembly.tools.map(tool => tool.name)).toEqual(['run_code'])
@@ -88,7 +93,7 @@ describe('Enhanced tools in real shipped compositions', () => {
           }
           if (preset === 'minimal') expect(host.ctx.tools.get('web_search', fresh.agent)).toBeUndefined()
           await host.ctx.settings.update(SEARCH.rowId, { enhancedTools: false })
-          expect(names(host, fresh.agent)).toEqual([FETCH.tools.action, FETCH.tools.list].toSorted())
+          expect(await names(host, fresh.agent, preset)).toEqual([FETCH.tools.action, FETCH.tools.list].toSorted())
         } finally {
           progress('dispose fresh ' + preset)
           await fresh.dispose()
@@ -111,15 +116,15 @@ describe('Enhanced tools in real shipped compositions', () => {
     try {
       const old = await create(host)
       try {
-        expect(names(host, old.agent)).toEqual([])
+        expect(await names(host, old.agent)).toEqual([])
         await host.ctx.settings.update(SEARCH.rowId, { enhancedTools: true })
         await host.ctx.settings.update(FETCH.rowId, { enhancedTools: true })
         const fresh = await create(host)
         try {
           await prepareRequest(host, fresh.agent)
           await prepareRequest(host, old.agent)
-          expect(names(host, fresh.agent)).toEqual([...enhanced].toSorted())
-          expect(names(host, old.agent)).toEqual([])
+          expect(await names(host, fresh.agent)).toEqual([...enhanced].toSorted())
+          expect(await names(host, old.agent)).toEqual([])
         } finally { await fresh.dispose() }
       } finally { await old.dispose() }
     } finally {
@@ -137,7 +142,7 @@ describe('Enhanced tools in real shipped compositions', () => {
       const handle = await create(host, 'standard')
       try {
         await prepareRequest(host, handle.agent)
-        expect(names(host, handle.agent)).toEqual([remaining.tools.action, remaining.tools.list].toSorted())
+        expect(await names(host, handle.agent)).toEqual([remaining.tools.action, remaining.tools.list].toSorted())
       } finally { await handle.dispose() }
     } finally { await host.dispose() }
   })
@@ -148,7 +153,7 @@ describe('Enhanced tools in real shipped compositions', () => {
       const handle = await create(host, 'standard')
       try {
         await prepareRequest(host, handle.agent)
-        expect(names(host, handle.agent)).toEqual([SEARCH.tools.action, SEARCH.tools.list].toSorted())
+        expect(await names(host, handle.agent)).toEqual([SEARCH.tools.action, SEARCH.tools.list].toSorted())
         expect(host.ctx.tools.get('web_fetch', handle.agent)).toBeDefined()
       } finally { await handle.dispose() }
     } finally { await host.dispose() }

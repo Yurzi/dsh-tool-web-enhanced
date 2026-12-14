@@ -20,7 +20,7 @@ interface Manifest { name: string; dsh: { bundle: { patch: string } }; dependenc
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as Manifest
 const PROFILE = parse(readFileSync(new URL(`../${manifest.dsh.bundle.patch}`, import.meta.url), 'utf8')) as PatchOptions[]
 
-/** Web rows of @deepseek-ai/dsh-base 0.2.2-rc.5 (packages/bundle/base/cordis.patch.yml); e2e composes the real one. */
+/** Web rows of @deepseek-ai/dsh-base 0.3.0-rc.1 (packages/bundle/base/cordis.patch.yml); e2e composes the real one. */
 const BASE: Row[] = [
   { id: 'web', name: '@deepseek-ai/dsh-web', config: { fetchProvider: 'http' } },
   { id: 'web-search-deepseek', name: '@deepseek-ai/dsh-web-search-deepseek', config: { apiKeyEnv: 'DEEPSEEK_API_KEY' } },
@@ -42,7 +42,7 @@ afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.di
 async function compose(...layers: PatchOptions[][]) {
   const warnings: string[] = []
   // The patch algorithm adopts inserted row objects, so every composition gets its own copies.
-  const rows = applyEntryPatches(structuredClone(BASE) as never, structuredClone(layers.flat()), (message: string) => { warnings.push(message) }) as Row[]
+  const { data: rows } = applyEntryPatches(structuredClone(BASE) as never, structuredClone(layers.flat()), (message: string) => { warnings.push(message) }) as { data: Row[] }
   const row = (id: string) => rows.find(entry => entry.id === id)
   const ctx = new Context()
   contexts.push(ctx)

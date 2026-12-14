@@ -13,4 +13,4 @@ export const PLATFORM_MODULES: readonly string[] = [
 ]
 
 /** Whether a client import resolves from the shell's module table. */
-export const isPlatformModule = (specifier: string): boolean => PLATFORM_MODULES.includes(specifier)
+export const isPlatformModule = (specifier: string): boolean => PLATFORM_MODULES.includes(specifier.replace(/\/client$/, ''))

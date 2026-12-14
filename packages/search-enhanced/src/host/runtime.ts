@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { WebSearchRequest, WebSearchResult } from '@deepseek-ai/dsh-web'
-import { accountTokenFor, installCapability, requestModel, resolveApiKey, routeApiKey, type Capability } from 'dsh-tool-web-enhanced-core/host'
+import { accountCredentialFor, installCapability, requestModel, resolveApiKey, routeApiKey, type Capability } from 'dsh-tool-web-enhanced-core/host'
 import { SEARCH } from 'dsh-tool-web-enhanced-core/shared'
 import { createNativeBackend } from '../backends/native.ts'
 import { fixedRoute, sessionRoute } from '../model/route.ts'
@@ -45,8 +45,8 @@ export function searchCapability(ctx: Context, settings: () => ResolvedSettings)
       if (target.kind === 'model') return executeModelSearch(target, request, {
         onDiagnostic,
         apiKey: (ref, source) => source === 'credentials' ? resolveApiKey(ctx, ref) : routeApiKey(ctx, ref),
-        accountToken: async url => {
-          const resolve = accountTokenFor(ctx, call.agent)
+        accountCredential: async url => {
+          const resolve = accountCredentialFor(ctx, call.agent)
           return resolve === undefined ? undefined : await resolve(url)
         },
       }, call.signal)

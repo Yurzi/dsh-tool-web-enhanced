@@ -1,5 +1,5 @@
 /** Defaults for new sessions and the composer button switch. */
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { CATALOG, FRESHNESS, honorsFreshness, type CatalogKey, type Freshness } from '../../catalog.ts'
 import { connectionLabel, freshnessLabel, listText, type Translate } from '../connections.ts'
 import { connectionChoices } from './model.ts'

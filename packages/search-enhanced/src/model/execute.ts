@@ -1,14 +1,15 @@
+import type { AccountRequestCredential } from '@deepseek-ai/dsh-deepseek-account'
 import { WebError, type WebSearchRequest, type WebSearchResult } from '@deepseek-ai/dsh-web'
 import { UNSUPPORTED_REASON_TEXT, redactDiagnostic, secretMatcher, storedApiKey, type SecretMatcher } from 'dsh-tool-web-enhanced-core/host'
 import { credentialMissing, credentialInvalid, abortable, searchError, throwIfAborted, type OnDiagnostic } from '../search/errors.ts'
-import { requestJson, withDeadline } from '../search/http.ts'
+import { exchangeJson, statusFailure, withDeadline } from '../search/http.ts'
 import { SourceList } from '../search/sources.ts'
 import { modelRequest, modelUrl, parseModelResponse } from './protocols.ts'
 import type { ModelOptions, ModelRoute, SessionRoute } from './types.ts'
 
 export interface ModelSearchDeps {
   apiKey(ref: string, source: 'credentials' | 'route'): Promise<string | undefined>
-  accountToken(url: string): Promise<string | undefined>
+  accountCredential(url: string): Promise<AccountRequestCredential | undefined>
   readonly onDiagnostic?: OnDiagnostic
 }
 
@@ -29,11 +30,27 @@ export async function executeModelSearch(target: ModelSearchTarget, request: Web
   try {
     return await withDeadline(signal, async deadline => {
       throwIfAborted(deadline)
-      const authSecret = await credential(route, deps, deadline)
-      matcher = secretMatcher([authSecret])
-      const wire = modelRequest(route, target.options, request.query, authSecret)
-      const payload = await requestJson(wire, deadline, { label: target.label, access: route.auth.kind, matcher, onDiagnostic: deps.onDiagnostic })
-      const outcome = parseModelResponse(route.protocol, payload)
+      const resolved = await credential(route, deps, deadline)
+      matcher = secretMatcher(resolved.secrets)
+      const wire = modelRequest(route, target.options, request.query, resolved.headers)
+      const requestSignal = resolved.revoked === undefined ? deadline : AbortSignal.any([deadline, resolved.revoked])
+      const upstream = { label: target.label, access: route.auth.kind, matcher, onDiagnostic: deps.onDiagnostic }
+      let exchange: Awaited<ReturnType<typeof exchangeJson>>
+      try {
+        exchange = await exchangeJson(wire, requestSignal, upstream)
+      } catch (error) {
+        if (resolved.revoked?.aborted === true && !deadline.aborted && signal?.aborted !== true) {
+          throw searchError('WEB_PROVIDER_ERROR', 'the DeepSeek account signed out before this search finished; ask the user to sign in again or choose another search connection')
+        }
+        throw error
+      }
+      if (exchange.kind === 'failure') {
+        if (exchange.response.status === 401 && resolved.reject !== undefined) {
+          try { await resolved.reject() } catch { /* Keep the HTTP status failure as reported outcome. */ }
+        }
+        throw statusFailure(exchange.response.status, upstream, exchange.response.explanation)
+      }
+      const outcome = parseModelResponse(route.protocol, exchange.payload)
       if (outcome.kind === 'failure') {
         throw searchError('WEB_PROVIDER_ERROR', target.label + ' returned an incompatible model search response; choose another search connection or report the incompatible response')
       }
@@ -52,16 +69,29 @@ export async function executeModelSearch(target: ModelSearchTarget, request: Web
   }
 }
 
-async function credential(route: ModelRoute, deps: ModelSearchDeps, signal: AbortSignal): Promise<string> {
+interface ResolvedModelCredential {
+  readonly headers: Readonly<Record<string, string>>
+  readonly secrets: readonly string[]
+  readonly revoked?: AbortSignal
+  readonly reject?: () => Promise<void>
+}
+
+async function credential(route: ModelRoute, deps: ModelSearchDeps, signal: AbortSignal): Promise<ResolvedModelCredential> {
   const { auth } = route
   if (auth.kind === 'account') {
     const endpoint = modelUrl(route.protocol, route.baseURL)
-    const token = await readCredential(() => deps.accountToken(endpoint), signal)
+    const cred = await readCredential(() => deps.accountCredential(endpoint), signal)
+    const values = cred === undefined ? [] : Object.values(cred.headers)
     // Account tokens are opaque service output, not operator input: never trim.
-    if (token === undefined || !/^[\x20-\x7e]+$/u.test(token)) {
+    if (cred === undefined || values.length === 0 || values.some(value => !/^[\x20-\x7e]+$/u.test(value))) {
       throw searchError('WEB_PROVIDER_CREDENTIAL_MISSING', 'the DeepSeek account sign-in is unavailable for this search; ask the user to sign in again or choose another search connection')
     }
-    return token
+    return {
+      headers: cred.headers,
+      secrets: Object.values(cred.credentialHeaders ?? cred.headers),
+      revoked: cred.revoked,
+      reject: () => cred.reject(),
+    }
   }
   const stored = storedApiKey(await readCredential(() => deps.apiKey(auth.credentialRef, auth.source), signal))
   if (stored.kind === 'missing') {
@@ -70,10 +100,13 @@ async function credential(route: ModelRoute, deps: ModelSearchDeps, signal: Abor
   if (stored.kind === 'malformed') {
     throw searchError('WEB_PROVIDER_CREDENTIAL_MISSING', credentialInvalid(auth.credentialRef, auth.source))
   }
-  return stored.key
+  return {
+    headers: route.protocol === 'anthropic-messages' ? { 'x-api-key': stored.key } : { authorization: 'Bearer ' + stored.key },
+    secrets: [stored.key],
+  }
 }
 
-async function readCredential(resolve: () => Promise<string | undefined>, signal: AbortSignal): Promise<string | undefined> {
+async function readCredential<T>(resolve: () => Promise<T | undefined>, signal: AbortSignal): Promise<T | undefined> {
   try {
     return await abortable(resolve(), signal)
   } catch {

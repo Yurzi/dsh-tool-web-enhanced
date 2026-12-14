@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { hasAllowlistRules } from '../../local/rules.ts'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WriteSettings } from 'dsh-tool-web-enhanced-core/client'
 import type { Translate } from '../connections.ts'
 import { readAllowlist, replaceLine, type AllowlistField, type AllowlistReading, type LineNote } from '../allowlist-lines.ts'

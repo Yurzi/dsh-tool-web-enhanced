@@ -6,7 +6,7 @@
  * connection is saved.
  */
 import { useId, useState } from 'react'
-import { Button, Checkbox, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { CUSTOM_PREFIX } from '../../shared/connections.ts'
 import type { ClientTranslate } from '../command.ts'
 import {

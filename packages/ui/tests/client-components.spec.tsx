@@ -12,9 +12,9 @@ import overviewCss from '../src/client/ProfileDetailSection.module.css'
 import type { Translate } from '../src/client/ComposerConnectionMenu.tsx'
 import menuCss from '../src/client/ComposerConnectionMenu.module.css'
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', async importOriginal => {
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', async importOriginal => {
   // The capability tabs are DSH's own: their roles and keyboard walk are part of the menu's behaviour.
-  const { SegmentedTabs } = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>()
+  const { SegmentedTabs } = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives/client')>()
   return {
     SegmentedTabs,
     Button: ({ children, onClick, disabled, size, ...props }: any) => (

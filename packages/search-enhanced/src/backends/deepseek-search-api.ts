@@ -22,26 +22,11 @@ function latestUserQuestion(ctx: Context): string | undefined {
 
 export function searchApiOptions(ctx: Context, { credentialRef, options }: NativeOverrides, auth = nativeAuth(ctx, credentialRef)): DeepSeekSearchApiOptions {
   const customBaseURL = typeof options.baseURL === 'string' ? options.baseURL : undefined
-  const baseURL = customBaseURL ?? DEEPSEEK_WEB_API_BASE_URL
+  const baseURL = (customBaseURL ?? DEEPSEEK_WEB_API_BASE_URL).replace(/\/+$/, '')
+  const endpoint = `${baseURL}/search`
   return {
     auth: {
-      sources: [
-        {
-          kind: 'account',
-          baseURL,
-          resolveToken: auth.resolveAccountToken,
-          rejectToken: auth.rejectAccountToken,
-        },
-        {
-          kind: 'api-key',
-          baseURL,
-          key: {
-            ref: auth.apiKeyEnv,
-            configured: auth.apiKeyConfigured,
-            resolve: auth.resolveApiKey,
-          },
-        },
-      ],
+      sources: auth.webCandidates(endpoint),
     },
     guidance: {
       subject: 'Search',

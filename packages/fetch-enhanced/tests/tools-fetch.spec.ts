@@ -31,7 +31,7 @@ async function host(access: Partial<Access>, provider: (request: WebFetchRequest
   await ctx.plugin(AgentLoop)
   await ctx.plugin(WebRuntime, {})
   await ctx.plugin({ inject: ['web'], apply: (scope: Context) => { scope.web.registerFetchProvider({ id: 'fake', available: () => true, fetch: provider }) } })
-  await ctx.plugin({ inject: ['tools', 'web', 'systemPrompt'], apply: (scope: Context) => ToolWeb.apply(scope, ToolWeb.Config({ search: false })) })
+  await ctx.plugin({ inject: ['tools', 'web', 'systemPrompt', 'agents'], apply: (scope: Context) => ToolWeb.apply(scope, ToolWeb.Config({ search: false })) })
   await ctx.fiber.await()
   const tools = fetchEnhanced(ctx).tools({ run: unexpected, list: unexpected, ready: unexpected, ...access })
   ctx.tools.register(tools.action)
@@ -54,7 +54,7 @@ const failure = (result: ToolExecutionResult) => {
 describe('definitions', () => {
   it('match the design text, with the native argument first and provider last', async () => {
     const { ctx } = await host({})
-    const schemas = Object.fromEntries(ctx.tools.schemas().map(schema => [schema.name, schema]))
+    const schemas = Object.fromEntries(ctx.tools.getAll().map(schema => [schema.name, schema]))
     expect(schemas.web_fetch_enhanced).toMatchObject({
       description: 'Fetch a URL through a provider you choose and return it as text. Use web_fetch unless you need a specific provider: one the user named, or another after web_fetch fails.',
       parameters: {
@@ -74,10 +74,12 @@ describe('definitions', () => {
     })
   })
 
-  it('declare the timeouts and parallel safety', async () => {
+  it('declares independent host visibility, timeouts, and parallel safety', async () => {
     const { ctx } = await host({})
     const action = ctx.tools.get('web_fetch_enhanced')
     const list = ctx.tools.get('list_web_fetch_providers')
+    expect(action?.host).toBe('independent')
+    expect(list?.host).toBe('independent')
     expect(action?.timeoutMs).toBe(130_000)
     expect(list?.timeoutMs).toBeUndefined()
     expect(action?.isConcurrencySafe?.({ url: 'https://example.com', provider: 'builtin:local' })).toBe(true)
@@ -95,11 +97,11 @@ describe('arguments', () => {
     expect(ready).not.toHaveBeenCalled()
   })
 
-  it('words a blank URL exactly as tool-web does, behind the argument-error prefix', async () => {
+  it('words a blank URL exactly as tool-web does, with matching argument-error wording', async () => {
     const { run } = await host({})
     const native = failure(await run('web_fetch', { url: '  ' }))
     const enhanced = failure(await run('web_fetch_enhanced', { url: '  ', provider: 'builtin:local' }))
-    expect(enhanced?.message).toBe(`invalid arguments: ${native?.message}`)
+    expect(enhanced?.message).toBe(native?.message)
   })
 
   it('names the ready providers for a malformed provider', async () => {

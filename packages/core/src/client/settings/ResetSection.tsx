@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientTranslate } from '../command.ts'
 import type { SettingsClasses, SettingsParts, SettingsDoc, WriteSettings } from './parts.tsx'
 import type { SparseSettings } from './sparse.ts'

@@ -58,7 +58,7 @@ function fetchArgs(args: { readonly url: string }): { url: string } {
   try {
     return parseFetchArgs(args)
   } catch (error) {
-    throw invalidArguments((error as Error).message)
+    throw invalidArguments((error as Error).message.replace(/^invalid arguments:\s*/, ''))
   }
 }
 
@@ -67,6 +67,7 @@ export function fetchTools(access: EnhancedAccess<FetchOptions, WebFetchRequest,
   return {
     action: defineTool({
       name: action,
+      host: 'independent',
       description: 'Fetch a URL through a provider you choose and return it as text. Use web_fetch unless you need a specific provider: one the user named, or another after web_fetch fails.',
       parameters: {
         url: { type: 'string', required: true, description: 'The HTTP(S) URL to fetch.' },
@@ -96,6 +97,7 @@ export function fetchTools(access: EnhancedAccess<FetchOptions, WebFetchRequest,
     }),
     list: defineTool({
       name: list,
+      host: 'independent',
       description: `List the providers ${action} accepts, with who receives the URL and whether each is ready.`,
       parameters: {},
       output: {

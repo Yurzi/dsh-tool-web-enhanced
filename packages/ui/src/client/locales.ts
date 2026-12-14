@@ -120,7 +120,7 @@ export const en = {
   'preflight.action.failed': 'Not changed. The settings may have changed elsewhere; try again.',
 } satisfies Record<LocaleKey, string>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'tool-web-enhanced-ui': LocaleKey
   }

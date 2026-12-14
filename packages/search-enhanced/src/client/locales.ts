@@ -589,7 +589,7 @@ export const zh: Record<LocaleKey, string> = {
   'confirm.cancel': '取消',
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Composer search selector, /setup-search, and settings page. */
     'web-search-enhanced': LocaleKey

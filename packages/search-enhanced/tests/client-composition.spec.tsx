@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext, runInThisContext } from 'node:vm'
 import * as cordis from '@deepseek-ai/cordis'
 import * as clientStore from '@deepseek-ai/dsh-client-store'
-import * as slotsCore from '@deepseek-ai/dsh-client-ui-slots'
-import type { ScopedStandardSourceBinding } from '@deepseek-ai/dsh-client-ui-slots'
-import * as primitives from '@deepseek-ai/dsh-client-ui-primitives'
+import * as slotsCore from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ScopedStandardSourceBinding } from '@deepseek-ai/dsh-client-ui-slots/client'
+import * as primitives from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -38,8 +38,9 @@ function browserModule(specifier: string): unknown {
   let loaded: unknown
   const loaderWindow = { __ModuleLoader__: { load({ factory }: { factory: (require: (id: string) => unknown) => unknown }) {
     loaded = factory(id => {
-      if (!Object.hasOwn(modules, id)) throw new Error('unprovided platform module: ' + id)
-      return modules[id]
+      const normalized = id.replace(/\/client$/, '')
+      if (!Object.hasOwn(modules, normalized)) throw new Error('unprovided platform module: ' + id)
+      return modules[normalized]
     })
   } } }
   const script = readFileSync(new URL(import.meta.resolve(specifier)), 'utf8')
@@ -145,6 +146,7 @@ async function fixture(holdSelection = false, envProvider: string | null = null)
   await ctx.configForms.describe().ensure()
   const locale = new localeModule.LocaleRuntime(ctx)
   ctx.provide('locale', locale)
+  ctx.provide('modules', { subscribeModules: () => () => {}, activeRecords: () => [], resolveAsset: (ref: string) => ref } as never)
   await ctx.plugin(rendererPlugin)
   ctx.slots.installLocale(locale)
   // UiSession's real adapter requires a live Session Controller generation and retained

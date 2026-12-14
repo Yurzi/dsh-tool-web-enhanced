@@ -1,4 +1,4 @@
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RemoteFailure } from '@deepseek-ai/dsh-typert-protocol'
 import type { ConnectionText } from 'dsh-tool-web-enhanced-core/client'
 import { builtinId, isBuiltinId, type Access, type ConnectionView, type SelectionView, type UnsupportedReason } from 'dsh-tool-web-enhanced-core/shared'

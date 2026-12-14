@@ -73,7 +73,7 @@ async function host(account: boolean, provider: string) {
   await mountSessionController(ctx, root)
   const credentials = new MemoryCredentials(ctx)
   await credentials.set(credentialRef('TEST_KEY'), SECRET)
-  const accountService = { resolveToken: async (_url: string): Promise<string | undefined> => SECRET }
+  const accountService = { resolveRequestCredential: async (_url: string) => ({ headers: { 'x-dsh-auth-token': SECRET }, credentialHeaders: { 'x-dsh-auth-token': SECRET }, revoked: new AbortController().signal, reject: async () => {} }) }
   ctx.provide('deepseekAccount', accountService as never)
   ctx.baseUrl = pathToFileURL(root + '/').href
   await ctx.plugin(Loader)
@@ -107,7 +107,7 @@ async function host(account: boolean, provider: string) {
   const network = vi.fn(() => { throw new Error('credential failures must not reach the network') })
   vi.stubGlobal('fetch', network)
   const call = (signal: AbortSignal) => toolCall(ctx, { callId: ToolCallId('credential-call'), name: SEARCH.tools.action, arguments: { queries: ['q'], provider }, agent, signal })
-  const resolver = account ? vi.spyOn(accountService, 'resolveToken') : vi.spyOn(credentials, 'resolve')
+  const resolver = account ? vi.spyOn(accountService, 'resolveRequestCredential') : vi.spyOn(credentials, 'resolve')
   return { resolver, call, logs, network }
 }
 

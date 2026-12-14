@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
+import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { configurationState } from './ServicesSection.tsx'
 import type { ClientTranslate } from '../command.ts'
 import type { BuiltinAccess } from './model.ts'

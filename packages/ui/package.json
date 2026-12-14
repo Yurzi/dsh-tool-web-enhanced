@@ -1,6 +1,6 @@
 {
   "name": "dsh-tool-web-enhanced-ui",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "One composer menu for choosing the search and fetch connections of a DeepSeek Harness session; installed through dsh-tool-web-enhanced-profile",
   "keywords": [
     "deepseek-harness",
@@ -40,28 +40,28 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "scripts": {
     "build": "node ../../scripts/clean.ts && tsdown",
     "clean": "node ../../scripts/clean.ts"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-api-remotes": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-store": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-commands": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-plugin-manager": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-renderer": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-session": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.2-rc.5 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.2-rc.5 <0.3.0-0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-api-remotes": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-locale": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-store": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-commands": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-session": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.3.0-rc.1 <0.4.0-0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "catalog:",

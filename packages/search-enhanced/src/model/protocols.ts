@@ -16,7 +16,7 @@ export function modelUrl(protocol: ModelProtocol, baseURL: string): string {
   }
 }
 
-export function modelRequest(route: ModelRoute, options: ModelOptions, query: string, secret: string): HttpRequest {
+export function modelRequest(route: ModelRoute, options: ModelOptions, query: string, authHeaders: Readonly<Record<string, string>>): HttpRequest {
   const url = modelUrl(route.protocol, route.baseURL)
   const prompt = 'Perform a web search for the query: ' + query
   const approximate = optionalFields({ city: options.userCity, region: options.userRegion, country: options.userCountry === undefined ? undefined : options.userCountry.toUpperCase(), timezone: options.userTimezone })
@@ -25,7 +25,6 @@ export function modelRequest(route: ModelRoute, options: ModelOptions, query: st
   const allowedDomains = nonempty(options.allowedDomains)
   const blockedDomains = nonempty(options.blockedDomains)
   if (route.protocol === 'anthropic-messages') {
-    const auth = route.auth.kind === 'account' ? { 'x-dsh-auth-token': secret } : { 'x-api-key': secret }
     const toolType = options.anthropicTool ?? (route.dialect === 'deepseek' ? DEEPSEEK_MESSAGES.anthropicTool : MODEL_DEFAULTS.anthropicTool)
     const tool = {
       type: toolType,
@@ -35,18 +34,17 @@ export function modelRequest(route: ModelRoute, options: ModelOptions, query: st
         allowed_callers: options.allowedCallers === undefined ? undefined : [options.allowedCallers], response_inclusion: toolType === 'web_search_20260318' ? options.responseInclusion : undefined,
       }),
     }
-    return postJson(url, { ...auth, 'anthropic-version': '2023-06-01' }, {
+    return postJson(url, { ...authHeaders, 'anthropic-version': '2023-06-01' }, {
       model: route.model, max_tokens: options.maxTokens ?? MODEL_DEFAULTS.maxTokens,
       messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }], tools: [tool],
       ...(route.dialect === 'deepseek' ? { thinking: DEEPSEEK_MESSAGES.thinking } : {}),
     })
   }
-  const headers = { authorization: 'Bearer ' + secret }
   switch (route.protocol) {
     case 'openai-responses': {
       const filters = allowedDomains === undefined && blockedDomains === undefined
         ? undefined : optionalFields({ allowed_domains: allowedDomains, blocked_domains: blockedDomains })
-      return postJson(url, headers, {
+      return postJson(url, authHeaders, {
         model: route.model, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }] }],
         tools: [{
           type: options.responsesTool ?? MODEL_DEFAULTS.responsesTool,
@@ -56,7 +54,7 @@ export function modelRequest(route: ModelRoute, options: ModelOptions, query: st
         ...optionalFields({ max_output_tokens: options.maxTokens }),
       })
     }
-    case 'openai-chat-completions': return postJson(url, headers, {
+    case 'openai-chat-completions': return postJson(url, authHeaders, {
       model: route.model, messages: [{ role: 'user', content: prompt }],
       web_search_options: optionalFields({ search_context_size: options.searchContextSize, user_location: hasLocation ? { type: 'approximate', approximate } : undefined }),
       stream: false, ...optionalFields({ max_completion_tokens: options.maxTokens }),

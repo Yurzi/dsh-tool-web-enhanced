@@ -4,7 +4,7 @@ import Agents, { type Agent } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { scopeOf } from '@deepseek-ai/dsh-scope'
-import Tools, { defineTool } from '@deepseek-ai/dsh-tools'
+import Tools, { ToolRegistryUnavailableError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
 import { afterEach, expect, it } from 'vitest'
 import { SEARCH } from '../src/shared/index.ts'
@@ -179,7 +179,7 @@ it('waits for late tools services, then re-registers against a replacement servi
   const toolsFibers = [...ctx.registry.get(Tools)!.fibers]
   for (const fiber of toolsFibers) await fiber.dispose()
   await ctx.fiber.await()
-  expect(names.every(name => oldTools.get(name) === undefined)).toBe(true)
+  for (const name of names) expect(() => oldTools.get(name)).toThrow(ToolRegistryUnavailableError)
   await ctx.plugin(Tools)
   await ctx.fiber.await()
   expect(names.every(name => ctx.tools.get(name) !== undefined)).toBe(true)

@@ -109,7 +109,7 @@ function registerRoute(ctx: Context, provider = 'fixture') {
 describe('searchConnections model Host', () => {
   it('describes a cold conversation without a next-request model as no-model', async () => {
     const h = await host()
-    h.ctx.provide('deepseekAccount', { resolveToken: async () => { throw new Error('unknown models must not resolve account tokens') } } as never)
+    h.ctx.provide('deepseekAccount', { resolveRequestCredential: async () => { throw new Error('unknown models must not resolve account tokens') } } as never)
     const connections = await describeConnections(h.ctx, resolveSettings(INITIAL), undefined)
     expect(connections.find(connection => connection.id === 'builtin:session-model')).toMatchObject({ status: 'unsupported', reason: 'no-model', freshness: false })
     expect(connections.find(connection => connection.id === 'builtin:deepseek-messages')).toMatchObject({ access: 'api-key', status: 'needs-credential' })
@@ -173,7 +173,7 @@ describe('searchConnections model Host', () => {
     let token: string | undefined
     // External account credential boundary, as in the native-backend tests;
     // routing, Settings, Agent request metadata, transport and protocol are real.
-    h.ctx.provide('deepseekAccount', { resolveToken: async (url: string) => { endpoints.push(url); return token } } as never)
+    h.ctx.provide('deepseekAccount', { resolveRequestCredential: async (url: string) => { endpoints.push(url); return token === undefined ? undefined : { headers: { 'x-dsh-auth-token': token }, credentialHeaders: { 'x-dsh-auth-token': token }, revoked: new AbortController().signal, reject: async () => {} } } } as never)
     const agent = await h.add('account-model', { agentOptions: { provider: 'deepseek-account', model: 'account-search' } })
     const session = async () => (await h.get(agent)).connections.find(connection => connection.id === 'builtin:session-model')
     expect(await session()).toMatchObject({ access: 'account', status: 'needs-credential', freshness: false })
@@ -485,9 +485,9 @@ describe('searchConnections real Host', () => {
     const tokenEndpoints: string[] = []
     // The installed account package is an abstract external credential boundary, not an account provider.
     // Only that public boundary is a fixture; Agents, request context, WebRuntime and native backends are real.
-    h.ctx.provide('deepseekAccount', { resolveToken: async (endpoint: string) => {
+    h.ctx.provide('deepseekAccount', { resolveRequestCredential: async (endpoint: string) => {
       tokenEndpoints.push(endpoint)
-      return 'account-token'
+      return { headers: { 'x-dsh-auth-token': 'account-token' }, credentialHeaders: { 'x-dsh-auth-token': 'account-token' }, revoked: new AbortController().signal, reject: async () => {} }
     } } as never)
     const accountAgent = await h.add('account', { agentOptions: { provider: 'deepseek-account', model: 'chat' } })
     const view = await h.get(accountAgent)

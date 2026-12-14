@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext, runInThisContext } from 'node:vm'
 import * as cordis from '@deepseek-ai/cordis'
 import * as clientStore from '@deepseek-ai/dsh-client-store'
-import * as primitives from '@deepseek-ai/dsh-client-ui-primitives'
+import * as primitives from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CommandContribution, CommandDecoration, CommandUiRuntime, filterOptions, PopupState } from '@deepseek-ai/dsh-client-ui-commands/client'
 import type { CommandClaim, PickOutcome, SubmitOutcome } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { CommandDescriptor, CommandResult } from '@deepseek-ai/dsh-commands/types'
@@ -30,8 +30,9 @@ function loadBundle(): CommandUiModule {
   let loaded: unknown
   const loaderWindow = { __ModuleLoader__: { load({ factory }: { factory: (require: (id: string) => unknown) => unknown }) {
     loaded = factory(id => {
-      if (!Object.hasOwn(modules, id)) throw new Error('unprovided platform module: ' + id)
-      return modules[id]
+      const normalized = id.replace(/\/client$/, '')
+      if (!Object.hasOwn(modules, normalized)) throw new Error('unprovided platform module: ' + id)
+      return modules[normalized]
     })
   } } }
   const script = readFileSync(new URL(import.meta.resolve('@deepseek-ai/dsh-client-ui-commands/client')), 'utf8')
@@ -195,8 +196,8 @@ export function commandUiHarness(spec: HostCommandsSpec): CommandUiHarness {
       })
     },
     async choose(id) {
-      const { options, search, searchMode } = await this.popup()
-      const index = bundle.filterOptions(options, search, searchMode).findIndex(option => option.id === id)
+      const { options, search } = await this.popup()
+      const index = bundle.filterOptions(options, search).findIndex(option => option.id === id)
       if (index === -1) throw new Error('no popup option ' + id)
       await popup().select(index)
     },

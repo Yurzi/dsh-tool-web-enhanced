@@ -44,27 +44,45 @@ it('shares native launch-plane auth without doing I/O at construction', async ()
   try {
     const auth = nativeAuth(ctx, 'CUSTOM_KEY')
     expect(auth.apiKeyEnv).toBe('CUSTOM_KEY')
-    await expect(auth.apiKeyConfigured()).resolves.toBe(true)
-    await expect(auth.resolveApiKey()).resolves.toBe('test-key')
+    const [account, apiKey] = auth.webCandidates('https://example.test/search')
+    expect(account?.kind).toBe('account')
+    expect(apiKey?.kind).toBe('api-key')
+    await expect(apiKey!.configured()).resolves.toBe(true)
+    await expect(apiKey!.resolve()).resolves.toMatchObject({ kind: 'api-key', headers: { authorization: 'Bearer test-key' } })
     await expect(routeApiKey(ctx, 'CUSTOM_KEY')).resolves.toBe('test-key')
     await expect(routeApiKey(ctx, 'MISSING_KEY')).resolves.toBeUndefined()
     await expect(resolveApiKey(ctx, 'CUSTOM_KEY')).resolves.toBeUndefined()
-    await expect(auth.resolveAccountToken('https://example.test')).resolves.toBeUndefined()
-    await expect(auth.rejectAccountToken('unused-token')).resolves.toBeUndefined()
+    await expect(account!.resolve()).resolves.toBeUndefined()
+    await expect(auth.authorizeMessages('https://example.test/messages')).resolves.toMatchObject({
+      kind: 'api-key',
+      headers: { 'x-api-key': 'test-key', authorization: 'Bearer test-key' },
+    })
   } finally { await ctx.fiber.dispose() }
 })
 
-it('forwards rejectAccountToken to deepseekAccount and contains storage failures', async () => {
+it('forwards account credential rejection to deepseekAccount and contains storage failures', async () => {
   const ctx = new Context()
   const rejected: string[] = []
   ctx.provide('deepseekAccount', {
-    rejectToken: async (token: string) => {
-      rejected.push(token)
-      throw new Error('storage unavailable')
-    },
+    resolveRequestCredential: async () => ({
+      headers: { 'x-dsh-auth-token': 'expired-token' },
+      credentialHeaders: { 'x-dsh-auth-token': 'expired-token' },
+      revoked: new AbortController().signal,
+      reject: async () => {
+        rejected.push('expired-token')
+        throw new Error('storage unavailable')
+      },
+    }),
+  } as never)
+  ctx.provide('agents', {
+    currentInitiator: () => ({
+      session: { requestContext: () => ({ provider: 'deepseek-account', model: 'm' }) },
+    }),
   } as never)
   try {
-    await expect(nativeAuth(ctx, 'DEEPSEEK_API_KEY').rejectAccountToken('expired-token')).resolves.toBeUndefined()
+    const authorized = await nativeAuth(ctx, 'DEEPSEEK_API_KEY').authorizeMessages('https://example.test/messages')
+    expect(authorized?.kind).toBe('account')
+    await expect(authorized?.reject?.()).resolves.toBeUndefined()
     expect(rejected).toEqual(['expired-token'])
   } finally { await ctx.fiber.dispose() }
 })
@@ -74,7 +92,8 @@ it('does not treat an empty launch-plane value as a route key', async () => {
   ctx.provide('launchEnvironment', createLaunchEnvironmentSnapshot([{ source: 'process', values: { EMPTY_KEY: '' } }]))
   try {
     await expect(routeApiKey(ctx, 'EMPTY_KEY')).resolves.toBeUndefined()
-    await expect(nativeAuth(ctx, 'EMPTY_KEY').resolveApiKey()).resolves.toBeUndefined()
+    const [, apiKey] = nativeAuth(ctx, 'EMPTY_KEY').webCandidates('https://example.test/search')
+    await expect(apiKey!.resolve()).resolves.toBeUndefined()
   } finally { await ctx.fiber.dispose() }
 })
 

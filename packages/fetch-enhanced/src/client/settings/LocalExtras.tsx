@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ExtraEditor, ExtraEditorProps } from 'dsh-tool-web-enhanced-core/client'
 import { DEFAULT_LOCAL_SETTINGS, USER_AGENT_PATTERN } from '../../catalog.ts'
 import type { FetchSettings } from '../../settings/types.ts'

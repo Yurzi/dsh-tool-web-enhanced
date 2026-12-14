@@ -104,7 +104,7 @@ async function settingsHost(config: Record<string, unknown> = {}, userConfig?: R
   }
   const dir = join(root, 'profile')
   boot.initProfile(dir, [])
-  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlays: [], telemetryDisabledEnv: undefined }
+  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlayPaths: [], telemetryDisabledEnv: undefined }
   // All files belong to this disposable test profile, never the user's DSH home or project manifest.
   await writeFile(profile.installAnchor, JSON.stringify({ name: 'search-settings-test' }))
   await writeFile(join(dir, 'cordis.yml'), '[]')

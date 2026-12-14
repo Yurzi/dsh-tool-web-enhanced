@@ -24,7 +24,7 @@
 
 本项目不做：覆盖或改写原生工具的定义（增强工具用新名字，理由见[组合](#组合profile-patch)）、改写 tool-web 的 HTML→Markdown 转换（增强工具直接调用 tool-web 导出的格式化函数）、切换会话连接的模型工具（显式参数覆盖它的全部用途，又不留下看不到的状态）、自动重试或自动 fallback（失败后由 Agent 用增强工具改换 provider）。
 
-当前开发、CI 与隔离 e2e 固定 DSH **0.2.2-rc.5**、Cordis **4.1.0**、include/loader **1.1.0**、Schemastery **3.19.0**；要求 Node **>=24.9.0**。发布包仍声明本小版本内的最低兼容边界，不以源码 HEAD 代替已发布包。
+当前开发、CI 与隔离 e2e 固定 DSH **0.3.0-rc.1**、Cordis **4.2.0**、include/loader **1.2.0**、Schemastery **3.20.0**；要求 Node **^24.22.3 || >=26.13.1**。发布包仍声明本小版本内的最低兼容边界，不以源码 HEAD 代替已发布包。
 
 ## DSH 的 web 接缝
 

@@ -29,6 +29,7 @@
     "@deepseek-ai/dsh-commands": "catalog:",
     "@deepseek-ai/dsh-credentials": "catalog:",
     "@deepseek-ai/dsh-deepseek-account": "catalog:",
+    "@deepseek-ai/dsh-deepseek-auth": "catalog:",
     "@deepseek-ai/dsh-session": "catalog:",
     "@deepseek-ai/dsh-settings": "catalog:",
     "@deepseek-ai/dsh-storage-domain": "catalog:",

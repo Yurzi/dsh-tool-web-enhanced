@@ -53,7 +53,7 @@ export async function mountModelSettings(ctx: Context, root: string, routes: Rec
   }
   const dir = join(root, 'profile')
   boot.initProfile(dir, [])
-  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlays: [], telemetryDisabledEnv: undefined }
+  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlayPaths: [], telemetryDisabledEnv: undefined }
   await writeFile(profile.installAnchor, JSON.stringify({ name: 'search-model-test' }))
   await writeFile(join(dir, 'cordis.yml'), '[]')
   await writeFile(profile.patchPath, JSON.stringify([{ insert: [{ id: MODEL_SETTINGS_NS, name: 'cordis:modelSettingsFixture', config: { routes } }] }]))

@@ -419,7 +419,7 @@ export const zh: Record<LocaleKey, string> = {
   "draft.options": "请修正标红的参数。",
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'web-fetch-enhanced': LocaleKey
   }

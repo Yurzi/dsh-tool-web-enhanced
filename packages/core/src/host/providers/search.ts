@@ -24,6 +24,7 @@ export interface SearchRow {
   readonly url?: unknown
   readonly title?: unknown
   readonly snippet?: unknown
+  readonly summary?: unknown
   readonly publishedAt?: unknown
 }
 

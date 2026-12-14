@@ -180,11 +180,10 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Enhanced consen
       await host.ctx.waterfall('agent/request', { agent: resolved.agent, turn: 1, step: 0, signal: new AbortController().signal } as never,
         (async () => ({ provider: 'e2e', model: 'e2e' })) as never)
       const signal = new AbortController().signal
-      const toolSet = await host.ctx.tools.resolve({ agent: resolved.agent, modelSelection: { provider: 'e2e', model: 'e2e' }, signal })
       const batch = await host.ctx.tools.execute({
         calls: [{ type: 'tool-call', id: callId('m5-enabled-list'), name: FETCH.tools.list, arguments: '{}' }],
-        signal, agent: resolved.agent, toolSet,
-      }).finally(() => toolSet.dispose())
+        signal, agent: resolved.agent,
+      })
       expect(batch.results).toHaveLength(1)
       const listed = batch.results[0]!.result
       expect(listed.isError, JSON.stringify(listed)).toBe(false)

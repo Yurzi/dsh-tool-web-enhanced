@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import type {} from '@deepseek-ai/dsh-commands'
 import { FETCH, SEARCH, PROFILE_PACKAGE } from 'dsh-tool-web-enhanced-core/shared'
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vitest'
-import { addPlugins, artifacts, createBaseProfile, enterIsolatedEnvironment, isolatedContext, profileDir, dsh } from './harness/environment.ts'
+import { addPlugins, artifacts, createBaseProfile, enterIsolatedEnvironment, isolatedContext, profileDir } from './harness/environment.ts'
 import { bootHost } from './harness/host.ts'
 import { startTerminal } from './harness/terminal.ts'
 import { startTextModelApi } from './harness/model-api.ts'
@@ -19,15 +19,7 @@ let tuiRoot: string
 let webTuiRoot: string
 
 function installTui(profileName = 'web'): void {
-  dsh(e2e, ['--profile', profileName, '--dump-config'])
-  const file = join(profileDir(e2e, profileName), 'pnpm-workspace.yaml')
-  const config = parse(readFileSync(file, 'utf8')) as Record<string, unknown>
-  const workspace = parse(readFileSync(join(import.meta.dirname, '../pnpm-workspace.yaml'), 'utf8')) as { peerDependencyRules: { allowedVersions: Record<string, string> } }
-  const parents = ['@deepseek-harness-tui/dsh-tui@0.16.1>', 'dsh-working-activity@0.5.1>', '@deepseek-ai/dsh-invariants@0.1.7-rc.2>']
-  config.peerDependencyRules = { allowedVersions: Object.fromEntries(Object.entries(workspace.peerDependencyRules.allowedVersions).filter(([key]) => parents.some(parent => key.startsWith(parent)))) }
-  writeFileSync(file, stringify(config))
-  dsh(e2e, ['plugin', '--profile', profileName, 'allow-version', '@deepseek-harness-tui/dsh-tui@0.16.1', '--dsh-version', '0.2.2-rc.5', '--accept-risk'])
-  addPlugins(e2e, ['@deepseek-harness-tui/dsh-tui@0.16.1'], {}, profileName)
+  addPlugins(e2e, ['@deepseek-harness-tui/dsh-tui@0.21.2'], {}, profileName)
 }
 const fixture = (name: string) => join(import.meta.dirname, 'fixtures', name)
 const settings = fixture('setup-command-connections.yml')
@@ -46,7 +38,7 @@ describe('Published dsh-TUI with the installed enhanced web profile', () => {
     const require = createRequire(join(profileDir(e2e), 'package.json'))
     webTuiRoot = dirname(require.resolve('@deepseek-harness-tui/dsh-tui/package.json'))
     const packageMeta = JSON.parse(readFileSync(join(webTuiRoot, 'package.json'), 'utf8')) as { version: string; main: string; exports: { '.': { import: string } } }
-    expect(packageMeta.version).toBe('0.16.1')
+    expect(packageMeta.version).toBe('0.21.2')
     expect(packageMeta.exports['.'].import).toBe('./' + packageMeta.main)
     // The launcher owns a separate TUI-only profile over dsh-base, as in a real installation.
     const tuiProfile = 'dsh-tui'
@@ -94,8 +86,11 @@ describe('Published dsh-TUI with the installed enhanced web profile', () => {
   })
 
   it('registers both completion trees in the real TUI service and executes through Host CommandRuntime', async () => {
-    // The public service entry omits the declared host facade re-export; use the same explicit accessor as TUI Channel.
-    const { getHostCommandTrees } = await import(pathToFileURL(join(webTuiRoot, 'lib/types/dsh-adapter/command-trees.js')).href) as {
+    // The public service entry omits the declared host facade re-export; resolve the bundled chunk that defines it.
+    const commandTreesEntry = join(webTuiRoot, 'lib/bundle/command-trees.js')
+    const chunkMatch = readFileSync(commandTreesEntry, 'utf8').match(/from "\.\/(chunks\/[^"]+)";/)
+    if (chunkMatch === null) throw new Error('could not locate command-trees chunk in dsh-tui bundle')
+    const { getHostCommandTrees } = await import(pathToFileURL(join(webTuiRoot, 'lib/bundle', chunkMatch[1]!)).href) as {
       getHostCommandTrees: (runtime: unknown) => { children(path: readonly string[]): readonly { name: string; description: string }[] } | undefined
     }
     const host = await bootHost(e2e, [settings, fixture('tui-web-composition.yml'), fixture('disable-tui-frontend.yml')])

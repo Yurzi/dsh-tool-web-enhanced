@@ -7,7 +7,7 @@ import {
 } from 'dsh-tool-web-enhanced-core/host'
 import { SEARCH } from 'dsh-tool-web-enhanced-core/shared'
 import type { SearchOptions } from '../host/options.ts'
-import { parseQueries, projectSource, searchQueries } from './queries.ts'
+import { modelSource, parseQueries, searchQueries } from './queries.ts'
 
 const { action, list } = SEARCH.tools
 const VOICE: EnhancedVoice = { identity: SEARCH, capability: 'web search', nativeTool: 'web_search', sends: 'queries' }
@@ -32,6 +32,7 @@ const SEARCH_RESULT_SCHEMA = {
           url: { type: 'string', required: true },
           title: { type: 'string' },
           snippet: { type: 'string' },
+          summary: { type: 'string' },
           publishedAt: { type: 'string' },
         },
       },
@@ -45,6 +46,7 @@ export function searchTools(access: EnhancedAccess<SearchOptions, WebSearchReque
   return {
     action: defineTool({
       name: action,
+      host: 'independent',
       description: `Search the web through a provider you choose. Use web_search unless you need a specific provider: one the user named, a specialized index, or another after web_search fails.`,
       parameters: {
         queries: { type: 'array', required: true, items: { type: 'string' }, description: `1–${WEB_SEARCH_MAX_QUERIES} search queries; their results are merged.` },
@@ -66,13 +68,14 @@ export function searchTools(access: EnhancedAccess<SearchOptions, WebSearchReque
         return {
           provider,
           ...result.content !== undefined ? { content: result.content } : {},
-          sources: result.sources.map(projectSource),
+          sources: result.sources.map(modelSource),
           truncated: result.truncated,
         }
       },
     }),
     list: defineTool({
       name: list,
+      host: 'independent',
       description: `List the providers ${action} accepts, with what each is for and whether it is ready.`,
       parameters: {},
       output: {

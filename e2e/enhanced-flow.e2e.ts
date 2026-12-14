@@ -110,7 +110,7 @@ describe('Enhanced tools driven by a loopback model in the real Host', () => {
       writeFileSync(join(artifacts, 'enhanced-flow-agent-registration.json'), JSON.stringify({
         preset: created.agentPreset,
         session: { seq: resolved.agent.session.seq, firstLiveSeq: resolved.agent.session.firstLiveSeq, firstLifecycleSeq: resolved.agent.session.firstLifecycleSeq, inheritedEventCount: resolved.agent.session.inheritedEventCount, header: resolved.agent.session.header },
-        tools: host.ctx.tools.schemas(resolved.agent).map(tool => tool.name),
+        tools: host.ctx.tools.getAll(resolved.agent).map(tool => tool.name),
       }, null, 2))
       const beforeSearch = await host.ctx.searchConnections.get({ sessionId })
       const beforeFetch = await host.ctx.fetchConnections.get({ sessionId })

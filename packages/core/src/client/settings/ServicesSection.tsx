@@ -7,7 +7,7 @@
  * receives the query in the entry's summary and note.
  */
 import { useId, useState, type ComponentType } from 'react'
-import { Button, IconChevronDownOutlineRegular, IconRightUpOutlineRegular, SegmentedControl, StateDot, Switch, Tag, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, IconRightUpOutlineRegular, SegmentedControl, StateDot, Switch, Tag, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { builtinId, type AccessMode } from '../../shared/connections.ts'
 import type { SettingsDescriptor } from '../../shared/settings.ts'
 import type { CredentialStatusMap } from '../credentials.ts'

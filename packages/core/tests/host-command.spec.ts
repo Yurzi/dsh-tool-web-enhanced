@@ -57,7 +57,7 @@ async function host(options: { search?: object; fetch?: object; terminal?: boole
   await ctx.fiber.await()
   if (options.account) {
     ctx.llm.registerConfigurableProviders([{ provider: 'deepseek-account', displayName: 'Account', settingsNs: MODEL_SETTINGS_NS, settingsPath: ['routes', 'deepseek-account'] }])
-    ctx.provide('deepseekAccount', { resolveToken: async () => undefined } as never)
+    ctx.provide('deepseekAccount', { resolveRequestCredential: async () => undefined } as never)
   }
   const create = async (id: string, meta = {}, seeded = false) => {
     const handle = await ctx.agents.create({ sessionId: SessionId(id), meta,

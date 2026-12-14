@@ -4,7 +4,8 @@ import { modelRequest, modelUrl, parseModelResponse } from '../src/model/protoco
 import { anthropicSearchResponse } from './fixtures/anthropic-search.ts'
 import type { ModelOptions, ModelRoute } from '../src/model/types.ts'
 
-const key = 'fixture-key'
+const key = { authorization: 'Bearer fixture-key' }
+const messagesKey = { 'x-api-key': 'fixture-key' }
 const route = (protocol: ModelProtocol): ModelRoute => ({
   protocol, dialect: 'standard', model: 'search-model', baseURL: 'https://api.example/v1/',
   auth: { kind: 'api-key', credentialRef: 'MODEL_KEY', source: 'credentials' },
@@ -33,7 +34,7 @@ describe('model request protocols', () => {
   })
 
   it.each(['web_search_20250305', 'web_search_20260209'] as const)('omits response_inclusion for %s', anthropicTool => {
-    expect(modelRequest(route('anthropic-messages'), { anthropicTool, responseInclusion: 'excluded' }, 'q', key).body).toEqual(modelRequest(route('anthropic-messages'), { anthropicTool }, 'q', key).body)
+    expect(modelRequest(route('anthropic-messages'), { anthropicTool, responseInclusion: 'excluded' }, 'q', messagesKey).body).toEqual(modelRequest(route('anthropic-messages'), { anthropicTool }, 'q', messagesKey).body)
   })
   it.each([
     ['anthropic-messages', 'https://api.example', 'https://api.example/v1/messages'],
@@ -48,7 +49,7 @@ describe('model request protocols', () => {
   })
 
   it('builds standard Messages with the latest tool and only the API-key header', () => {
-    expect(modelRequest(route('anthropic-messages'), { maxTokens: 1234, maxUses: 3, searchContextSize: 'high' }, 'latest news', key)).toEqual({
+    expect(modelRequest(route('anthropic-messages'), { maxTokens: 1234, maxUses: 3, searchContextSize: 'high' }, 'latest news', messagesKey)).toEqual({
       url: 'https://api.example/v1/messages', method: 'POST',
       headers: { ...headers, 'anthropic-version': '2023-06-01', 'x-api-key': 'fixture-key' },
       body: {
@@ -57,12 +58,12 @@ describe('model request protocols', () => {
         tools: [{ type: MODEL_DEFAULTS.anthropicTool, name: 'web_search', max_uses: 3 }],
       },
     })
-    expect(modelRequest(route('anthropic-messages'), {}, 'q', key).body).toMatchObject({ max_tokens: MODEL_DEFAULTS.maxTokens, tools: [{ type: MODEL_DEFAULTS.anthropicTool, name: 'web_search', max_uses: MODEL_DEFAULTS.maxUses }] })
+    expect(modelRequest(route('anthropic-messages'), {}, 'q', messagesKey).body).toMatchObject({ max_tokens: MODEL_DEFAULTS.maxTokens, tools: [{ type: MODEL_DEFAULTS.anthropicTool, name: 'web_search', max_uses: MODEL_DEFAULTS.maxUses }] })
   })
 
   it('uses DeepSeek-compatible defaults, explicit tool overrides, and exclusive account headers', () => {
     const deepseek = { ...route('anthropic-messages'), protocol: 'anthropic-messages', dialect: 'deepseek', auth: { kind: 'account' } } as const
-    const credential = 'fixture-token'
+    const credential = { 'x-dsh-auth-token': 'fixture-token' }
     const request = modelRequest(deepseek, {}, 'q', credential)
     expect(request.headers).toEqual({ ...headers, 'anthropic-version': '2023-06-01', 'x-dsh-auth-token': 'fixture-token' })
     expect(request.body).toMatchObject({ thinking: { type: 'disabled' }, max_tokens: MODEL_DEFAULTS.maxTokens, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: MODEL_DEFAULTS.maxUses }] })
@@ -74,13 +75,13 @@ describe('model request protocols', () => {
       anthropicTool: 'web_search_20260318', maxUses: 7, allowedCallers: 'direct', responseInclusion: 'excluded',
       allowedDomains: ['example.com/blog'], userCity: 'San Francisco', userRegion: 'California', userCountry: 'US', userTimezone: 'America/Los_Angeles',
       responsesTool: 'web_search_preview', searchContextSize: 'low', externalWebAccess: false, returnTokenBudget: 'unlimited',
-    }, 'q', key)
+    }, 'q', messagesKey)
     expect(request.body).toEqual({ model: 'search-model', max_tokens: MODEL_DEFAULTS.maxTokens,
       messages: [{ role: 'user', content: [{ type: 'text', text: 'Perform a web search for the query: q' }] }],
       tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 7, allowed_callers: ['direct'], response_inclusion: 'excluded', allowed_domains: ['example.com/blog'],
         user_location: { type: 'approximate', city: 'San Francisco', region: 'California', country: 'US', timezone: 'America/Los_Angeles' } }],
     })
-    expect(modelRequest(route('anthropic-messages'), { blockedDomains: ['blocked.test'], allowedCallers: 'code_execution_20260120', responseInclusion: 'full' }, 'q', key).body).toMatchObject({ tools: [{ type: MODEL_DEFAULTS.anthropicTool, name: 'web_search', max_uses: 5, blocked_domains: ['blocked.test'], allowed_callers: ['code_execution_20260120'], response_inclusion: 'full' }] })
+    expect(modelRequest(route('anthropic-messages'), { blockedDomains: ['blocked.test'], allowedCallers: 'code_execution_20260120', responseInclusion: 'full' }, 'q', messagesKey).body).toMatchObject({ tools: [{ type: MODEL_DEFAULTS.anthropicTool, name: 'web_search', max_uses: 5, blocked_domains: ['blocked.test'], allowed_callers: ['code_execution_20260120'], response_inclusion: 'full' }] })
   })
 
   it('builds Responses with optional search and no default token limit', () => {

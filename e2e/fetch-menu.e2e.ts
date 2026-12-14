@@ -137,7 +137,7 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Composer fetch 
       const scope = (require('@deepseek-ai/dsh-scope') as { scopeOf: typeof scopeOf }).scopeOf(agent.ctx)
       expect(scope).toBeDefined()
       expect(ctx.tools.get('web_fetch', scope)).toBeUndefined()
-      expect(ctx.tools.schemas(scope).map(tool => tool.name)).not.toContain('web_fetch')
+      expect(ctx.tools.getAll(scope).map(tool => tool.name)).not.toContain('web_fetch')
       expect(ctx.tools.get('web_search', scope)).toBeDefined()
       await expect(ctx.agents.withInitiator(agent, () => host!.web.fetch({ url: target.url })))
         .rejects.toMatchObject({ code: 'WEB_PROVIDER_UNAVAILABLE' })
@@ -167,7 +167,7 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Composer fetch 
       if ('error' in resumed) throw resumed.error
       const resumedScope = (require('@deepseek-ai/dsh-scope') as { scopeOf: typeof scopeOf }).scopeOf(resumed.agent.ctx)
       expect(host.ctx.tools.get('web_fetch', resumedScope)).toBeDefined()
-      expect(host.ctx.tools.schemas(resumedScope).map(tool => tool.name)).toContain('web_fetch')
+      expect(host.ctx.tools.getAll(resumedScope).map(tool => tool.name)).toContain('web_fetch')
       expect(host.ctx.tools.get('web_search', resumedScope)).toBeDefined()
       await expect(host.ctx.agents.withInitiator(resumed.agent, () => host!.web.fetch({ url: target.url })))
         .resolves.toMatchObject({ statusCode: 200, body: { kind: 'text', content: 'web-fetch-enhanced loopback fixture' } })

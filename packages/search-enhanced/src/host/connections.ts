@@ -33,7 +33,7 @@ async function modelReady(ctx: Context, route: ModelRoute): Promise<boolean> {
   const { auth } = route
   if (auth.kind === 'account') {
     const account = ctx.get('deepseekAccount')
-    return account !== undefined && await account.resolveToken(modelUrl(route.protocol, route.baseURL)) !== undefined
+    return account !== undefined && await account.resolveRequestCredential(modelUrl(route.protocol, route.baseURL)) !== undefined
   }
   return routeKeyConfigured(ctx, auth.credentialRef, auth.source)
 }

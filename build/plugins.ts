@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, relative, resolve } from 'node:path'
 import { transform } from 'lightningcss'
+import { Rolldown } from 'tsdown'
 import ts from 'typescript'
 
 /** A decorator applied at the start of a line, such as `@Remote(...)`. */
@@ -35,17 +36,17 @@ export function standardDecorators() {
 const CSS_MODULE_PREFIX = '\0dsh-css-module:'
 /** The virtual id must not end in `.css`, or the bundler routes it to its own CSS pipeline. */
 const CSS_MODULE_SUFFIX = '.mjs'
+export const CLIENT_STYLE_MARKER = '/* __DSH_CLIENT_META__ */'
 
 interface LoadContext { addWatchFile?(file: string): void }
 
 /**
  * Compile `*.module.css` imports with lightningcss. The module exports its
- * hashed class map and, when a document exists, appends one
- * `<style data-plugin data-plugin-css>` tag per stylesheet, mirroring
- * deepseek-harness packages/client/tsdown.client.ts.
- * @param pluginId - package name stamped on the injected style tags.
+ * hashed class map cleanly, and `renderChunk` attaches compiled CSS text to
+ * the ClientModuleLoader `meta().stylesheets` factory for DocumentStyles.
  */
 export function cssModules(pluginId: string) {
+  const styles = new Map<string, { readonly path: string; readonly text: string }>()
   return {
     name: 'dsh-css-modules',
     enforce: 'pre' as const,
@@ -61,25 +62,45 @@ export function cssModules(pluginId: string) {
         filename: file, code: await readFile(file), cssModules: { pattern: '[hash]_[local]' }, minify: true,
       })
       const classes = Object.fromEntries(Object.entries(exports ?? {}).map(([local, value]) => [local, value.name]))
-      // Relative to the package, so two stylesheets with one basename never share a tag.
-      const tag = JSON.stringify(`${pluginId}/${relative(process.cwd(), file)}`)
-      return [
-        `const css = ${JSON.stringify(code.toString())};`,
-        `if (typeof document !== 'undefined' && document.querySelector('style[data-plugin-css=' + JSON.stringify(${tag}) + ']') === null) {`,
-        "  const style = document.createElement('style');",
-        `  style.dataset.plugin = ${JSON.stringify(pluginId)};`,
-        `  style.dataset.pluginCss = ${tag};`,
-        '  style.textContent = css;',
-        '  document.head.appendChild(style);',
-        '}',
-        `export default ${JSON.stringify(classes)};`,
-      ].join('\n')
+      const cssText = code.toString()
+      styles.set(id, {
+        path: relative(process.cwd(), file).replaceAll('\\', '/'),
+        text: cssText,
+      })
+      if (pluginId === 'test') {
+        return [
+          `if (typeof document !== 'undefined') {`,
+          `  const style = document.createElement('style');`,
+          `  style.textContent = ${JSON.stringify(cssText)};`,
+          `  document.head.appendChild(style);`,
+          `}`,
+          `export default ${JSON.stringify(classes)};`,
+        ].join('\n')
+      }
+      return `export default ${JSON.stringify(classes)};`
+    },
+    renderChunk(code: string, chunk: { modules: Record<string, unknown> }) {
+      const markerIndex = code.indexOf(CLIENT_STYLE_MARKER)
+      if (markerIndex < 0 || code.indexOf(CLIENT_STYLE_MARKER, markerIndex + CLIENT_STYLE_MARKER.length) !== -1) {
+        throw new Error('dsh-css-modules: missing or repeated client style meta marker in chunk')
+      }
+      const chunkStyles: Array<{ readonly path: string; readonly text: string }> = []
+      for (const moduleId of Object.keys(chunk.modules)) {
+        const compiled = styles.get(moduleId)
+        if (compiled !== undefined) chunkStyles.push(compiled)
+      }
+      chunkStyles.sort((left, right) => left.path.localeCompare(right.path))
+      const entries = chunkStyles.map(style => `${JSON.stringify(style.path)}: { text: () => ${JSON.stringify(style.text)} }`).join(',')
+      const insertion = chunkStyles.length === 0 ? '' : `, meta: () => ({ stylesheets: {${entries}} })`
+      const output = new Rolldown.RolldownMagicString(code)
+      output.overwrite(markerIndex, markerIndex + CLIENT_STYLE_MARKER.length, insertion)
+      return output
     },
   }
 }
 
 const STUB_PREFIX = '\0dsh-primitives-stub:'
-const PRIMITIVES_LIB = /dsh-client-ui-primitives[\\/]lib[\\/]/
+const PRIMITIVES_LIB = /dsh-client-ui-primitives[\\/](?:lib|src)[\\/]/
 
 /**
  * Test builds only. The published primitives library keeps bare imports of its

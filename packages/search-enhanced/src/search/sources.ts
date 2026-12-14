@@ -18,7 +18,7 @@ export function isoDate(value: unknown): string | undefined {
   return Number.isFinite(time) ? new Date(time).toISOString() : undefined
 }
 
-type Source = { url: string; title?: string; snippet?: string; publishedAt?: string }
+type Source = { url: string; title?: string; snippet?: string; summary?: string; publishedAt?: string }
 
 /**
  * Sources in arrival order. Rows without a public http(s) URL are dropped, and
@@ -32,10 +32,12 @@ export class SourceList {
     if (url === undefined) return
     const title = text(fields.title)?.slice(0, MAX_TITLE_LENGTH)
     const snippet = text(fields.snippet)?.slice(0, MAX_SNIPPET_LENGTH)
+    const summary = text(fields.summary)
     const publishedAt = isoDate(fields.publishedAt)
     const source = this.byUrl.get(url.href) ?? { url: url.raw }
     if (source.title === undefined && title !== undefined) source.title = title
     if (source.snippet === undefined && snippet !== undefined) source.snippet = snippet
+    if (source.summary === undefined && summary !== undefined) source.summary = summary
     if (source.publishedAt === undefined && publishedAt !== undefined) source.publishedAt = publishedAt
     this.byUrl.set(url.href, source)
   }

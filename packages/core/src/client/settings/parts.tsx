@@ -1,6 +1,6 @@
 /** Building blocks shared by the settings sections. */
 import { useState, type ReactNode } from 'react'
-import { Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ClientTranslate } from '../command.ts'
 import type { SettingsLayers } from './sparse.ts'

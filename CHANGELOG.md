@@ -1,5 +1,41 @@
 # Changelog
 
+## v0.1.6 (2026-12-14)
+
+### Breaking
+
+- Target DSH **0.3.0-rc.1**, Cordis **4.2.0**, Schemastery **3.20.0**, React **19.3.1**, and Node **^24.22.3 || >=26.13.1** in development, CI and isolated testing. Published `engines.dsh` and `@deepseek-ai/dsh-*` peer minimums move to `>=0.3.0-rc.1 <0.4.0-0`, and `engines.node` moves to `^24.22.3 || >=26.13.1`.
+
+### dsh-tool-web-enhanced-profile 0.1.6
+
+- Mounts dsh-web-search-enhanced **0.2.6**, dsh-web-fetch-enhanced **0.2.6** and dsh-tool-web-enhanced-ui **0.1.6** with these three exact dependency versions in the packed profile; `cordis.patch.yml` behaviour is unchanged.
+
+### dsh-tool-web-enhanced-ui 0.1.6
+
+- Migrate browser slots/primitives imports and module augmentations to `@deepseek-ai/dsh-client-ui-{slots,primitives}/client` and `ClientModuleLoader` `meta().stylesheets` lifecycle injection.
+
+### dsh-web-search-enhanced 0.2.6
+
+- Migrate native auth (`builtin:deepseek-messages` and `builtin:deepseek-search-api`) and `builtin:session-model` `deepseek-account` auth to `0.3.0-rc.1`'s `DeepSeekAccount.resolveRequestCredential(endpoint)` (`headers`, `credentialHeaders`, `revoked`, `reject`) and `DeepSeekAuthCandidate` / `authorizeMessages` contract.
+- Declare `host: 'independent'` on `web_search_enhanced` and `list_web_search_providers`, and align `web_search_enhanced` source projection and `SEARCH_RESULT_SCHEMA` with `0.3.0-rc.1` `tool-web` (`summary` field with 800-character surrogate-safe truncation).
+- Migrate browser slots/primitives imports and `declare module` augmentations to `@deepseek-ai/dsh-client-ui-{slots,primitives}/client` and `ClientModuleLoader` `meta().stylesheets` lifecycle injection.
+
+### dsh-web-fetch-enhanced 0.2.6
+
+- Migrate native auth (`builtin:deepseek-fetch-api`) to `0.3.0-rc.1`'s `DeepSeekAccount.resolveRequestCredential(endpoint)` and `DeepSeekAuthCandidate` contract.
+- Declare `host: 'independent'` on `web_fetch_enhanced` and `list_web_fetch_providers`.
+- Migrate browser slots/primitives imports and `declare module` augmentations to `@deepseek-ai/dsh-client-ui-{slots,primitives}/client` and `ClientModuleLoader` `meta().stylesheets` lifecycle injection.
+
+### dsh-tool-web-enhanced-core (private, not published)
+
+- `./host`: migrate `nativeAuth` and `credentialReadiness` / `accountCredentialFor` from `resolveToken`/`rejectToken` to `DeepSeekAccount.resolveRequestCredential` (`webCandidates`, `authorizeMessages`); remove redundant `tools.get(tool, scope) === undefined` check in `RestrictionController` so `tools.restrict` cleanly masks asynchronously registered native tools and PTC bindings.
+- `./client`: update browser UI type/runtime imports to `/client` subpaths.
+
+### Development and release
+
+- Upgrade exact manifests, catalog, lockfile, `tsdown` CSS Modules build plugin (`meta().stylesheets`), `verify-packages` baseline, peer runtime audits, and isolated E2E suite (`overlayPaths`, `tools.getAll` / `tools.execute`, `@deepseek-harness-tui/dsh-tui@0.21.2` without legacy peer overrides) to DSH `0.3.0-rc.1`.
+
+
 ## v0.1.5 (2026-11-21)
 
 ### Breaking

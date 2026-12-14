@@ -1,21 +1,16 @@
 # Overlay for the in-process host boot: drop the rows that serve the browser
 # GUI, so the probe binds no port (the default 3080 may be in use). Everything
 # behind ctx.web stays exactly as the profile composes it.
-- id: web-startup
-  disabled: true
+# web-startup and connection stay active: web-startup only parses cmdlineArgs
+# to provide ctx.webStartup (no I/O), and connection owns carrier-neutral
+# registries for fileUploads/sessionController without binding HTTP when
+# webserver is disabled, while keeping webStartup injected for SettingsForms.describe().
 - id: webserver
   disabled: true
 - id: web-runtime
   disabled: true
-# Connection owns carrier-neutral registries; only its optional webServer
-# attachment binds HTTP. Keep it for the real fileUploads/sessionController
-# services, removing the Web launcher dependency and its config expressions.
-- id: connection
-  inject: []
-  config: {}
 - id: modules
   disabled: true
-# rc.1 adds these GUI-only consumers of the disabled Web services.
 - id: open-in-app
   disabled: true
 - id: directory-picker
@@ -23,4 +18,6 @@
 - id: harness-dev-context
   disabled: true
 - id: client-hmr
+  disabled: true
+- id: remote-connection
   disabled: true

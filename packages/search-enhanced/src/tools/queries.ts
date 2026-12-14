@@ -89,7 +89,16 @@ function capSources(result: WebSearchResult, maxResults: number): WebSearchResul
   return { ...result, sources: result.sources.slice(0, maxResults), truncated: true }
 }
 
-/** tool-web's `projectSource`: `{ url }` plus each present optional field. */
+const WEB_SEARCH_SUMMARY_MAX_CHARS = 800
+const SUMMARY_ELLIPSIS = '…'
+
+function truncateWithoutSplittingSurrogatePair(value: string, maxChars: number): string {
+  if (value.length <= maxChars) return value
+  const code = value.charCodeAt(maxChars - 1)
+  return value.slice(0, code >= 0xd800 && code <= 0xdbff ? maxChars - 1 : maxChars)
+}
+
+/** tool-web's `projectSource`: `{ url }` plus each present optional display field. */
 export function projectSource(source: WebSearchSource): { url: string; title?: string; snippet?: string; publishedAt?: string } {
   return {
     url: source.url,
@@ -97,4 +106,14 @@ export function projectSource(source: WebSearchSource): { url: string; title?: s
     ...source.snippet !== undefined ? { snippet: source.snippet } : {},
     ...source.publishedAt !== undefined ? { publishedAt: source.publishedAt } : {},
   }
+}
+
+/** tool-web's `modelSource`: display fields plus whitespace-collapsed summary capped at 800 characters. */
+export function modelSource(source: WebSearchSource): ReturnType<typeof projectSource> & { summary?: string } {
+  const summary = source.summary?.replace(/\s+/gu, ' ').trim() ?? ''
+  if (summary.length === 0) return projectSource(source)
+  const bounded = summary.length <= WEB_SEARCH_SUMMARY_MAX_CHARS
+    ? summary
+    : `${truncateWithoutSplittingSurrogatePair(summary, WEB_SEARCH_SUMMARY_MAX_CHARS - SUMMARY_ELLIPSIS.length)}${SUMMARY_ELLIPSIS}`
+  return { ...projectSource(source), summary: bounded }
 }

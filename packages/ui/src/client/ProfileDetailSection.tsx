@@ -6,10 +6,10 @@ import {
   Modal,
   StateDot,
   Toast,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PluginDetailProps, PluginsSubject } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
-import type { PropsLocale, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { FETCH, PROFILE_PACKAGE, SEARCH, WEB_FIELD, isRouted, type Route } from 'dsh-tool-web-enhanced-core/shared'
 import { useObservable, type CapabilityName, type WebConnectionsService } from 'dsh-tool-web-enhanced-core/client'
 import { isCapabilityRowDisabled, routeFor } from './disabled.ts'

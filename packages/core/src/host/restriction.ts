@@ -219,7 +219,7 @@ export class ToolRestriction {
     if (this.lifts.has(agent)) return
     const tools = agent.ctx.get('tools')
     const scope = scopeOf(agent.ctx)
-    if (scope === undefined || tools === undefined || tools.get(this.options.tool, scope) === undefined) return
+    if (scope === undefined || tools === undefined) return
     this.lifts.set(agent, tools.restrict({ deny: [this.options.tool] }))
   }
 

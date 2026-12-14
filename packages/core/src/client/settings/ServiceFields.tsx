@@ -1,6 +1,6 @@
 /** Per-connection editors every built-in connection gets from its catalog facts. */
 import { useId, useState, type KeyboardEvent } from 'react'
-import { Input, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { CREDENTIAL_REF } from '../../shared/connections.ts'
 import type { BuiltinOverride } from '../../shared/settings.ts'
 import type { ClientTranslate } from '../command.ts'

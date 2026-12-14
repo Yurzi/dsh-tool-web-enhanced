@@ -3,7 +3,7 @@
  * it on lets the Agent do, and what the operator agrees to by doing so.
  */
 import { useId } from 'react'
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientTranslate } from '../command.ts'
 import type { SettingsClasses, SettingsDoc, SettingsParts, WriteSettings } from './parts.tsx'
 import type { SparseSettings } from './sparse.ts'

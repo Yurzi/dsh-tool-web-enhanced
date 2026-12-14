@@ -5,7 +5,7 @@
  * catalog default in the same write.
  */
 import { useState, type ReactNode } from 'react'
-import { Button, IconPlusOutlineRegular, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconPlusOutlineRegular, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CredentialStatusMap } from '../credentials.ts'
 import type { ClientTranslate } from '../command.ts'
 import { createConnectionForm, formatOf } from './connection-form.ts'

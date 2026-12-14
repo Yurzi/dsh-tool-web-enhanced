@@ -113,7 +113,7 @@ async function host(config: SearchSettings, routes: Record<string, unknown> = {}
   }
   const dir = join(root, 'profile')
   boot.initProfile(dir, [])
-  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlays: [], telemetryDisabledEnv: undefined }
+  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlayPaths: [], telemetryDisabledEnv: undefined }
   await writeFile(profile.installAnchor, JSON.stringify({ name: 'search-enhanced-test' }))
   await writeFile(join(dir, 'cordis.yml'), '[]')
   await writeFile(profile.patchPath, JSON.stringify([{ insert: [
@@ -233,7 +233,7 @@ it('runs two providers in parallel within one step', async () => {
 it('lists the conversation providers as settings change, while the definitions stay the same', async () => {
   const server = await upstreams({})
   const h = await host(settingsFor(server.origin))
-  const schemas = () => h.ctx.tools.schemas().filter(schema => schema.name.endsWith('_search_providers') || schema.name === 'web_search_enhanced')
+  const schemas = () => h.ctx.tools.getAll().filter(schema => schema.name.endsWith('_search_providers') || schema.name === 'web_search_enhanced')
   const before = JSON.stringify(schemas())
   // Written to the user layer so that the operator can delete it again below.
   await h.ctx.settings.mutate(SEARCH.rowId, [{ op: 'set', path: ['connections', 'custom:gone'], value: { kind: 'adapter', adapter: 'tavily', label: 'Gone', credentialRef: 'ALPHA_KEY', endpoint: `${server.origin}/gone`, trustedEndpoint: true } }])

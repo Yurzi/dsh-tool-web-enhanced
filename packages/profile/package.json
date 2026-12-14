@@ -1,6 +1,6 @@
 {
   "name": "dsh-tool-web-enhanced-profile",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "DeepSeek Harness bundle: serves web_search and web_fetch from switchable backends through dsh-web-search-enhanced and dsh-web-fetch-enhanced",
   "keywords": [
     "deepseek-harness",
@@ -36,8 +36,8 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "dsh": {
     "bundle": {

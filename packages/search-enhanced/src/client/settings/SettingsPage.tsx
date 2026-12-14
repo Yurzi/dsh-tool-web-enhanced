@@ -3,8 +3,8 @@
  * Controls write immediately as sparse operations against the revision the
  * page shows; credentials go to DSH Credentials only.
  */
-import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { createResetSection, createRouteNotice, useSettingsDocument } from 'dsh-tool-web-enhanced-core/client'
 import { resolveSettings } from '../../settings/resolve.ts'
 import type { SettingsPageInjected } from '../injected.ts'

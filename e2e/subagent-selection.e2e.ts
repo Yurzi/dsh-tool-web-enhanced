@@ -144,7 +144,7 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Subagent connec
       parentId = created.sessionId
       await host.ctx.sessionController.rename({ sessionId: parentId, title: fixture.title })
       const parent = await resolveParent(host, parentId)
-      expect(host.ctx.tools.schemas(parent).map(tool => tool.name)).toEqual(expect.arrayContaining(['subagent', 'subagent_fork', 'send_message']))
+      expect(host.ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(expect.arrayContaining(['subagent', 'subagent_fork', 'send_message']))
       // Give subagent_fork a real completed parent turn to inherit.
       parent.followup(userMessage({ content: [{ type: 'text', text: 'M55 completed parent seed' }], source: { kind: 'user' } }))
       await settle(host, parent)
@@ -167,9 +167,9 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Subagent connec
     app = await openApp(server.url)
     for (const kind of fixture.kinds) {
       await openParent()
-      await app.page.getByRole('button', { name: '2 subagents', exact: true }).click()
-      await app.page.getByRole('tree', { name: 'Subagent sessions', exact: true })
-        .getByRole('treeitem', { name: new RegExp('^M55 ' + kind + ' child') }).click()
+      const panelToggle = app.page.getByRole('button', { name: /^Session panel/ })
+      if (await panelToggle.getAttribute('aria-expanded') !== 'true') await panelToggle.click()
+      await app.page.locator('[data-activity-row="' + children.get(kind)! + '"]').getByRole('button').first().click()
       const conversation = app.page.locator('[data-conversation-session="' + children.get(kind)! + '"]')
       await conversation.waitFor()
       await chooseBoth('B')

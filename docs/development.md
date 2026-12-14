@@ -4,7 +4,7 @@
 
 ## 环境
 
-- Node `>=24.9.0`：脚本用 Node 的类型剥离直接运行 `.ts`；CI 在最低 24.9.0、24 与 26 上各跑一遍 `check`。
+- Node `^24.22.3 || >=26.13.1`：脚本用 Node 的类型剥离直接运行 `.ts`；CI 在最低 24.22.3、24 与 26 上各跑一遍 `check`。
 - pnpm 12（根 `package.json` 的 `packageManager`：`pnpm@12.14.0`）。
 - e2e 另需 Chromium 或 Chrome，以及 `python3`（TUI 规格用它的标准库 `pty` 驱动 dsh-TUI）；第一次跑 e2e 需要网络（安装被测 DSH）。
 
@@ -139,14 +139,13 @@ export PNPM_HOME=$PWD/.pnpm-home \
 
 新的日志按两层写（规则见[功能设计 · Host 日志](design.md#host-日志)）：可能经手本次请求凭据的后端把失败交给执行层的 `onDiagnostic`，只以 debug 级记 `redactDiagnostic` 的去敏副本；控制面（Remote、Host 命令、行设置、存储、可见性与捕获，从不经手请求凭据）用 `ctx.logger.warn('… %s', error)` 连同原始错误记录，调用方只得到固定措辞。
 
-## 精确 rc.5 开发与发布环境
+## 精确 0.3.0-rc.1 开发与发布环境
 
-- 目标只取 npm 发布的 DSH `0.2.2-rc.5`，不混入上游源码 HEAD；Cordis `4.1.0`、include/loader `1.1.0`、Schemastery `3.19.0` 各按独立版本确认。testkit 此次也确有发布 `0.2.2-rc.5`，但不可凭包名前缀机械替换独立包。
+- 目标只取 npm 发布的 DSH `0.3.0-rc.1`，不混入上游源码 HEAD；Cordis `4.2.0`、include/loader `1.2.0`、Schemastery `3.20.0`、`@deepseek-harness-tui/dsh-tui` `0.21.2` 各按独立版本确认。
 - “发布环境升级”指本仓库的 CI/release workflow、最低 engines/peer/打包约束和隔离安装，不更新用户的 DSH home 或现有 GUI，不等于实际 `npm publish`、推送标签或新开替代服务器。正式版本与实际发布由维护者明确授权，按下方发布流程执行。
-- 所有包管理命令使用上面的 PNPM_HOME/XDG/npm cache 隔离；多人协作时唯一安装者更新 lock，其他验证可用 `pnpm --config.verifyDepsBeforeRun=false run <script>` 避免 pnpm 自动重复安装。完成后必须全新目录执行 `pnpm install --frozen-lockfile --strict-peer-dependencies`，并检查真实 peer 解析实例。root/clean-install 检查完整 manifest 依赖/peer 图；真实 profile 则从公开 boot 选中的 Host/plugin 发射 JS 入口解析 import/export-from/literal require/literal import()，递归检查实际模块 realpath 与公开 RuntimeResolution.entries，并检查 Host/plugin 的 Cordis 类身份。不能把纯浏览器 peer 声明在 Node 下沿工作区祖先的解析当成 Host 实际载入，也不按 client 名字排除真正的 Host import。动态表达式只列入未静态穷尽的诊断，不声称完整覆盖；入口取公开 runtime table 选定包的 Host main；对固定 TUI 显式断言 main 与 exports["."].import 一致。后续静态探测使用 Node require.resolve，带 conditional exports 的 ESM import 分支可能不同，不能称绝对穷尽实际加载。非 DSH 包的 ERR_PACKAGE_PATH_NOT_EXPORTED 作为未解析 conditional-export 诊断保存在运行时审计 JSON，不伪造分支；DSH/Cordis 解析错误、所有必需依赖缺失和实际身份不一致仍失败。可信运行时依据仍是公开 resolution 和实际 Host/plugin Cordis 类身份。rc.5 profile 的 hoisted/autoInstallPeers:false 与官方内存 module interception 是正常组合契约，不应伪造物理 peer symlink。TUI 0.16.1 会全局 patch Cordis 原型：两个独立 profile 安装不可在同 Node 连续载入；真实部署本来各起进程。测试以单独 Node 子进程审计 TUI-only profile，保留 Web profile 的真实 Host 命令树测试，并从 TUI-only profile 自己的 bin 起 PTY，不卸 patch、不改第三方或吞失败。
-- 已发布 dsh-TUI 全部 43 个版本至 `0.18.0` 都未声明 DSH rc.5 peer 支持。测试保留独立固定版本 `0.16.1`，只为命名固定的 `parent@version>peer` 接受 rc.5：TUI 本身、其测试链的 `dsh-working-activity@0.5.1`，以及独立 `dsh-invariants@0.1.7-rc.2` 的 Cordis `4.1.0`（原 `~4.0.4`）。invariants 没有 rc.5 发行版，不能伪造升级。working-activity 的 React 原 peer 为 `^18.2.0`，只在此固定测试链接受当前 `19.3.1`；生产浏览器包不引入 TUI/working-activity，仍从宿主获取单一 React。规则只接受声明偏差，兼容证据必须是完整真实 TUI e2e 与单实例审计；不是第三方官方支持声明，也不是全局忽略 peer。rc.5 官方安装预检同样拒绝这个旧声明，因此仅在新建隔离测试 profile 先运行公开 `dsh plugin --profile <isolated> allow-version @deepseek-harness-tui/dsh-tui@0.16.1 --dsh-version 0.2.2-rc.5 --accept-risk`，再正常 plugin add；精确包与 DSH 的显式风险例外不写用户 profile、不改第三方包、不对其他版本放行。
-- rc.5 testkit 已挂 session projections，不再二次挂载。SessionController 需完整公开 services 与 Cordis `Service.init`，测试使用真实 remote-access/attachment-local，不调 private 生命周期或造授权 stub；sessionQuery 夹具只实现公开精确读取，全文搜索明确抛错，不声称覆盖全文索引。
-- 工具测试先 `tools.resolve` 取得本步 admission，再以 raw `tool-call` 的数组执行 `tools.execute`，检查 `results`/callId，最终 `toolSet.dispose()`；Native/PTC 都要测。`tool-call.ts` 与 `step.ts` 测试夹具只是这一公开调用链的便捷层，不绕过 admission。PTC 夹具保留 rc.5 发布 preset 的 `tool-executor-ptc` 行。
+- 所有包管理命令使用上面的 PNPM_HOME/XDG/npm cache 隔离；多人协作时唯一安装者更新 lock，其他验证可用 `pnpm --config.verifyDepsBeforeRun=false run <script>` 避免 pnpm 自动重复安装。完成后必须全新目录执行 `pnpm install --frozen-lockfile --strict-peer-dependencies`，并检查真实 peer 解析实例。root/clean-install 检查完整 manifest 依赖/peer 图；真实 profile 则从公开 boot 选中的 Host/plugin 发射 JS 入口解析 import/export-from/literal require/literal import()，递归检查实际模块 realpath 与公开 RuntimeResolution.entries，并检查 Host/plugin 的 Cordis 类身份。不能把纯浏览器 peer 声明在 Node 下沿工作区祖先的解析当成 Host 实际载入，也不按 client 名字排除真正的 Host import。动态表达式只列入未静态穷尽的诊断，不声称完整覆盖；入口取公开 runtime table 选定包的 Host main；对固定 TUI 显式断言 main 与 exports["."].import 一致。后续静态探测使用 Node require.resolve，带 conditional exports 的 ESM import 分支可能不同，不能称绝对穷尽实际加载。非 DSH 包的 ERR_PACKAGE_PATH_NOT_EXPORTED 作为未解析 conditional-export 诊断保存在运行时审计 JSON，不伪造分支；DSH/Cordis 解析错误、所有必需依赖缺失和实际身份不一致仍失败。可信运行时依据仍是公开 resolution 和实际 Host/plugin Cordis 类身份。`0.3.0-rc.1` profile 的 hoisted/autoInstallPeers:false 与官方内存 module interception 是正常组合契约，不应伪造物理 peer symlink。
+- `@deepseek-harness-tui/dsh-tui@0.21.2` 原生声明支持 DSH `0.3.0-rc.1`、Cordis `4.2.0` 与 Schemastery `3.20.0`，不再需要旧的 `peerDependencyRules` 或 `allow-version` 测试例外。
+- 工具测试直接按 `tools.getAll` / `tools.execute` 执行 raw `tool-call` 批次（Native/PTC 都要测）；`tool-call.ts` 与 `step.ts` 测试夹具只是这一公开调用链的便捷层。PTC 夹具使用 `0.3.0-rc.1` 发布 preset 的 `tool-registry-ptc` 行。
 
 ## 测试约定
 
@@ -273,11 +272,11 @@ export PNPM_HOME=$PWD/.pnpm-home \
 
 npm 只能给已经存在的包配置可信发布（trusted publishing），所以**新包的第一个版本手动发布**：在要打标签的提交上 `pnpm run build`，进包目录 `pnpm pack`（只有 pnpm 会改写 `workspace:` / `catalog:` 范围），再用 `npm publish <tarball> --access public` 发布；然后在该包的 npm 设置里添加 trusted publisher：GitHub Actions，仓库 `Yurzi/dsh-tool-web-enhanced`，工作流 `publish.yml`，不设 environment。之后再推标签，`publish` 会跳过已在 registry 上的版本。手动发布的版本没有 provenance。
 
-`verify-packages` 用 pnpm 打包每个可发布包并检查：清单里没有残留 `workspace:` / `catalog:`；所有包的 `engines.dsh` 为 `>=0.2.2-rc.5 <0.3.0-0`，`@deepseek-ai/dsh-*` peer 与之一致；根与发布包 Node 均 `>=24.9.0`，插件 Cordis 为 `~4.1.0`，有 Schemastery peer 的须 `^3.19.0`；插件没有 `dependencies`，Host 产物只导入 Node 内置与已声明为 peer 的 `@deepseek-ai/*`；profile 依赖的版本等于本次工作区里的版本；`repository.url` 与根 `package.json` 相同、`repository.directory` 是包所在目录（provenance 发布时 npm 会比对这个地址）；导出目标、bundle patch、图标与 `locale/{en,zh}.json` 的 `meta` 都在包里；最后跑 `publint --strict`。
+`verify-packages` 用 pnpm 打包每个可发布包并检查：清单里没有残留 `workspace:` / `catalog:`；所有包的 `engines.dsh` 为 `>=0.3.0-rc.1 <0.4.0-0`，`@deepseek-ai/dsh-*` peer 与之一致；根与发布包 Node 均 `^24.22.3 || >=26.13.1`，插件 Cordis 为 `~4.2.0`，有 Schemastery peer 的须 `^3.20.0`；插件没有 `dependencies`，Host 产物只导入 Node 内置与已声明为 peer 的 `@deepseek-ai/*`；profile 依赖的版本等于本次工作区里的版本；`repository.url` 与根 `package.json` 相同、`repository.directory` 是包所在目录（provenance 发布时 npm 会比对这个地址）；导出目标、bundle patch、图标与 `locale/{en,zh}.json` 的 `meta` 都在包里；最后跑 `publint --strict`。
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
-| `ci.yml` | push 到 main、PR | `check`：Node 24.9.0、24 与 26 上 `pnpm install --frozen-lockfile --strict-peer-dependencies && pnpm run check`。不跑 e2e：它要安装真实 DSH 与 Chromium、跑十几分钟，截图类规格对时序敏感，只在本地开发与发布前运行 |
+| `ci.yml` | push 到 main、PR | `check`：Node 24.22.3、24 与 26 上 `pnpm install --frozen-lockfile --strict-peer-dependencies && pnpm run check`。不跑 e2e：它要安装真实 DSH 与 Chromium、跑十几分钟，截图类规格对时序敏感，只在本地开发与发布前运行 |
 | `publish.yml` | `v*` 标签 | `publish`：核对标签等于 `packages/profile/package.json` 的版本、CHANGELOG 有这个标签的小节，跑 `check`，再 `pnpm --recursive publish --access public --no-git-checks --provenance`（npm trusted publishing，OIDC，不用 token）；registry 上已有的版本跳过。通过后 `release`（只有它有 `contents: write`）：用 `scripts/release-notes.ts` 取出该小节，创建同名 GitHub Release，标签带 `-` 时标为 prerelease；Release 已存在则跳过 |
 
 ## 文档维护

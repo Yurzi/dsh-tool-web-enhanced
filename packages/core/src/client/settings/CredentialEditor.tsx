@@ -1,6 +1,6 @@
 /** Write-only key entry: the value goes to DSH Credentials and never into settings. */
 import { useId, useState } from 'react'
-import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CredentialStatusMap } from '../credentials.ts'
 import type { ClientTranslate } from '../command.ts'
 import type { SettingsClasses } from './parts.tsx'

@@ -1,4 +1,4 @@
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createDefaultsSection, type CredentialStatusMap } from 'dsh-tool-web-enhanced-core/client'
 import { DEFAULT_CONNECTION } from '../../catalog.ts'
 import { resolveSettings } from '../../settings/resolve.ts'

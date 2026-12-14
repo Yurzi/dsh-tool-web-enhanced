@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PairingsState } from '../pairings.ts'
 import type { ClientTranslate } from '../command.ts'
 import type { SettingsClasses, SettingsParts } from './parts.tsx'

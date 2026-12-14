@@ -18,13 +18,26 @@ import { createNativeFetchBackend, type NativeOverrides } from '../src/backends/
 // Public service stand-in for the seam; only its outbound network is mocked.
 function mountNetworkAccount(
   ctx: Context,
-  custom: Partial<Pick<DeepSeekAccount, 'resolveToken' | 'rejectToken'>> = {},
+  custom: {
+    resolveToken?: (endpoint: string) => Promise<string | undefined>
+    rejectToken?: (token: string) => Promise<void>
+    resolveRequestCredential?: DeepSeekAccount['resolveRequestCredential']
+  } = {},
 ) {
   const rejected: string[] = []
-  const account: Pick<DeepSeekAccount, 'resolveToken' | 'rejectToken'> = {
-    resolveToken: async endpoint => (await fetch(endpoint)).text(),
-    rejectToken: async token => { rejected.push(token) },
-    ...custom,
+  const resolveToken = custom.resolveToken ?? (async (endpoint: string) => (await fetch(endpoint)).text())
+  const rejectToken = custom.rejectToken ?? (async (token: string) => { rejected.push(token) })
+  const account: Pick<DeepSeekAccount, 'resolveRequestCredential'> = {
+    resolveRequestCredential: custom.resolveRequestCredential ?? (async endpoint => {
+      const token = await resolveToken(endpoint)
+      if (token === undefined || token.length === 0) return undefined
+      return {
+        headers: { 'x-dsh-auth-token': token },
+        credentialHeaders: { 'x-dsh-auth-token': token },
+        revoked: new AbortController().signal,
+        reject: () => rejectToken(token),
+      }
+    }),
   }
   ctx.provide('deepseekAccount', account as DeepSeekAccount)
   return { rejected }
@@ -211,11 +224,15 @@ describe('native fetch credential and endpoint resolution', () => {
     const ctx = context({ DEEPSEEK_API_KEY: 'ambient-must-not-win' })
     const credentials = new MemoryCredentials(ctx)
     const ref = credentialRef('DEEPSEEK_API_KEY')
+    const endpoint = DEEPSEEK_WEB_API_BASE_URL + '/fetch'
     if (value !== undefined) await credentials.set(ref, value)
     const auth = nativeAuth(ctx, ref)
-    await expect(auth.resolveApiKey()).resolves.toBe(value)
+    expect((await auth.webCandidates(endpoint)[1]!.resolve())?.headers.authorization).toBe(value === undefined ? undefined : `Bearer ${value}`)
     await credentials.set(ref, 'rotated-key')
-    await expect(auth.resolveApiKey()).resolves.toBe('rotated-key')
+    await expect(auth.webCandidates(endpoint)[1]!.resolve()).resolves.toMatchObject({
+      kind: 'api-key',
+      headers: { authorization: 'Bearer rotated-key' },
+    })
   })
 
   it.each([
@@ -224,22 +241,24 @@ describe('native fetch credential and endpoint resolution', () => {
     [{ DEEPSEEK_API_KEY: '' }, 'DEEPSEEK_API_KEY', undefined],
     [{}, 'DEEPSEEK_API_KEY', undefined],
   ] as const)('uses the launch credential plane only without the service (%s)', async (environment, ref, expected) => {
+    const endpoint = DEEPSEEK_WEB_API_BASE_URL + '/fetch'
     const auth = nativeAuth(context(environment), ref)
     expect(auth.apiKeyEnv).toBe(ref)
-    await expect(auth.resolveApiKey()).resolves.toBe(expected)
-    await expect(auth.resolveAccountToken(DEEPSEEK_WEB_API_BASE_URL + '/fetch')).resolves.toBeUndefined()
+    const [account, apiKey] = auth.webCandidates(endpoint)
+    expect((await apiKey!.resolve())?.headers.authorization).toBe(expected === undefined ? undefined : `Bearer ${expected}`)
+    await expect(account!.resolve()).resolves.toBeUndefined()
   })
 
   it('uses the official API base, not chat or Messages environment overrides', () => {
     const ctx = context({ DEEPSEEK_BASE_URL: 'https://chat.test', DEEPSEEK_SEARCH_BASE_URL: 'https://messages.test' })
     expect(fetchApiOptions(ctx, overrides()).auth.sources).toMatchObject([
-      { kind: 'account', baseURL: DEEPSEEK_WEB_API_BASE_URL },
-      { kind: 'api-key', baseURL: DEEPSEEK_WEB_API_BASE_URL, key: { ref: 'DEEPSEEK_API_KEY' } },
+      { kind: 'account', endpoint: DEEPSEEK_WEB_API_BASE_URL + '/fetch' },
+      { kind: 'api-key', endpoint: DEEPSEEK_WEB_API_BASE_URL + '/fetch', reference: 'DEEPSEEK_API_KEY' },
     ])
     expect(fetchApiOptions(ctx, overrides()).guidance).toMatchObject({ subject: 'Fetch', custom: false })
     expect(fetchApiOptions(ctx, overrides({ baseURL: 'https://operator.test/api' })).auth.sources).toMatchObject([
-      { kind: 'account', baseURL: 'https://operator.test/api' },
-      { kind: 'api-key', baseURL: 'https://operator.test/api', key: { ref: 'DEEPSEEK_API_KEY' } },
+      { kind: 'account', endpoint: 'https://operator.test/api/fetch' },
+      { kind: 'api-key', endpoint: 'https://operator.test/api/fetch', reference: 'DEEPSEEK_API_KEY' },
     ])
     expect(fetchApiOptions(ctx, overrides({ baseURL: 'https://operator.test/api' })).guidance).toMatchObject({ subject: 'Fetch', custom: true })
   })
@@ -263,7 +282,7 @@ describe('native fetch credential and endpoint resolution', () => {
       return Response.json({ content: 'page' })
     })
     const backend = createNativeFetchBackend(ctx, () => overrides({ baseURL: 'https://operator.test/api/' }))
-    await expect(nativeAuth(ctx, 'DEEPSEEK_API_KEY').resolveAccountToken('https://outside.test')).resolves.toBeUndefined()
+    await expect(nativeAuth(ctx, 'DEEPSEEK_API_KEY').webCandidates('https://outside.test')[0]!.resolve()).resolves.toBeUndefined()
     await ctx.agents.withInitiator(agent, () => backend.fetch(request))
     const usesAccount = provider === 'deepseek-account' && hasAccount && token.length > 0
     expect(headers).toHaveLength(1)
@@ -279,7 +298,10 @@ describe('native fetch credential and endpoint resolution', () => {
     agent.session.append('request/context', { provider: 'deepseek-account', model: 'fixture' })
     const network = vi.fn(async () => new Response('account-token'))
     vi.stubGlobal('fetch', network)
-    await expect(ctx.agents.withInitiator(agent, () => nativeAuth(ctx, 'DEEPSEEK_API_KEY').resolveAccountToken('https://operator.test/fetch'))).resolves.toBe('account-token')
+    await expect(ctx.agents.withInitiator(agent, () => nativeAuth(ctx, 'DEEPSEEK_API_KEY').webCandidates('https://operator.test/fetch')[0]!.resolve())).resolves.toMatchObject({
+      kind: 'account',
+      headers: { 'x-dsh-auth-token': 'account-token' },
+    })
     expect(network).toHaveBeenCalledExactlyOnceWith('https://operator.test/fetch')
   })
 

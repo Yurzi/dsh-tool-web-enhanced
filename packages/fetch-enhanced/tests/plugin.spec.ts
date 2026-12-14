@@ -20,6 +20,16 @@ import { providerView, routeFacts } from 'dsh-tool-web-enhanced-core/host'
 import * as plugin from '../src/index.ts'
 import { RETIRED_FIELDS } from '../src/settings/retired.ts'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+
+async function mountSystemPrompt(ctx: Context): Promise<void> {
+  await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(SystemPrompt)
+}
 
 const currentRoute = (ctx: Context) => routeFacts(ctx, 'fetchProvider', FETCH.providerId)
 const routed = (ctx: Context) => currentRoute(ctx).kind === 'this'
@@ -101,7 +111,7 @@ async function settingsHost(config: Record<string, unknown> = {}, userConfig?: R
   }
   const dir = join(root, 'profile')
   boot.initProfile(dir, [])
-  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlays: [], telemetryDisabledEnv: undefined }
+  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlayPaths: [], telemetryDisabledEnv: undefined }
   // All files belong to this disposable test profile, never the user's DSH home or project manifest.
   await writeFile(profile.installAnchor, JSON.stringify({ name: 'fetch-settings-test' }))
   await writeFile(join(dir, 'cordis.yml'), '[]')
@@ -210,7 +220,7 @@ it('keeps the settings page available for an invalid predecessor document withou
 it('contributes a notice for any or filtered local plans on a confirmed route', async () => {
   const local = { version: 2, connections: { 'builtin:local': { options: { allowCidrs: ['198.18.0.0/15'] } } } }
   const { ctx } = await settingsHost(local)
-  await ctx.plugin(SystemPrompt)
+  await mountSystemPrompt(ctx)
   await ctx.fiber.await()
   ctx.systemPrompt.context({ name: 'sandbox-test', order: ctx.systemPrompt.getContextOrder('SANDBOX_POLICY'), text: 'Sandbox policy' })
   const text = async () => (await ctx.systemPrompt.assemble()).contexts.find(context => context.name === 'web-fetch-enhanced:allowlist')!.text
@@ -232,7 +242,7 @@ it('omits the notice when the web row cannot be inspected, even with a matching 
   contexts.push(ctx)
   vi.stubEnv('DSH_WEB_FETCH_PROVIDER', FETCH.providerId)
   await ctx.plugin(WebRuntime, { fetchProvider: FETCH.providerId })
-  await ctx.plugin(SystemPrompt)
+  await mountSystemPrompt(ctx)
   await ctx.plugin(plugin, { version: 2, connections: { 'builtin:local': { options: { allowCidrs: ['198.18.0.0/15'] } } } })
   await ctx.fiber.await()
   expect((await ctx.systemPrompt.assemble()).contexts.find(context => context.name === 'web-fetch-enhanced:allowlist')!.text).toBe('')

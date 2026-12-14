@@ -10,7 +10,7 @@ import { openDomain, selectionDomain, SessionStorage, type DomainAccess } from '
 import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { ProviderLists } from '../src/host/provider-lists.ts'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId, type Session } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 
 const cleanups: Array<() => Promise<unknown>> = []
@@ -73,7 +73,7 @@ it('shares the session queue with provider lists, writes authorization once, and
   await ctx.plugin(StorageDomain, { backend: 'json' })
   const storage = new SessionStorage(ctx, 'core_queued_lists', { initial: () => ({}), fromRecord: () => ({}), toRecord: () => ({}) })
   const lists = new ProviderLists(storage)
-  const agent = { session: Session.create(SessionId('queued')) } as Agent
+  const agent = { session: { id: SessionId('queued'), header: {} } as unknown as Session } as Agent
   const gate = Promise.withResolvers<void>()
   const order: string[] = []
   const selection = storage.exclusive(agent.session.id, async () => { await gate.promise; order.push('selection') })
@@ -84,7 +84,7 @@ it('shares the session queue with provider lists, writes authorization once, and
   expect(await create).toEqual(['builtin:b', 'builtin:a'])
   expect(order).toEqual(['selection', 'list'])
   expect(await lists.create(agent, ['builtin:c'])).toEqual(['builtin:b', 'builtin:a'])
-  const empty = { session: Session.create(SessionId('empty')) } as Agent
+  const empty = { session: { id: SessionId('empty'), header: {} } as unknown as Session } as Agent
   expect(await lists.create(empty, [])).toBeUndefined()
   expect(await lists.create(empty, ['builtin:c'])).toBeUndefined()
 })

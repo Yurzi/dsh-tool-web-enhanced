@@ -131,7 +131,7 @@ it('runs local and a remote service in parallel within one step', async () => {
 
 it('lists who receives the URL and the local allowlist for "this provider", following live settings', async () => {
   const h = await host({ crawl: await unused(), native: await unused() })
-  const schemas = () => JSON.stringify(h.ctx.tools.schemas().filter(schema => schema.name.includes('fetch_')))
+  const schemas = () => JSON.stringify(h.ctx.tools.getAll().filter(schema => schema.name.includes('fetch_')))
   const before = schemas()
   const notice = (cidr: string) => `The operator has authorized this provider to reach non-public addresses within [${cidr}]. This plugin checks the initial target only; upstream fetching may resolve DNS again and follow redirects without rechecking these rules. Proxy-resolved hostnames are governed by the proxy. Upstream URL, redirect, timeout, and size limits still apply.`
   const first = await h.call('list_web_fetch_providers', {})

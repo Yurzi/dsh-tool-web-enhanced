@@ -41,7 +41,8 @@ export async function mountSessionController(ctx: Context, root: string): Promis
     const { default: Workspace }: { default: Plugin } = await import(require.resolve('@deepseek-ai/dsh-workspace'))
     await ctx.plugin(Workspace)
   }
-  await ctx.plugin(SessionController, { nativeOpen: false })
+  if (ctx.get('fileUploads') === undefined) ctx.provide('fileUploads', {} as never)
+  await ctx.plugin(SessionController, {})
   let controller: SessionController | undefined
   await ctx.inject(['sessionController'], scope => { controller = scope.sessionController })
   expect(controller).toBeDefined()

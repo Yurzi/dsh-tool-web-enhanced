@@ -1,5 +1,6 @@
 import { once } from 'node:events'
 import { createServer, type IncomingHttpHeaders, type RequestListener } from 'node:http'
+import type { AccountRequestCredential } from '@deepseek-ai/dsh-deepseek-account'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WebError } from '@deepseek-ai/dsh-web'
 import { executeModelSearch, type ModelSearchDeps, type ModelSearchTarget } from '../src/model/execute.ts'
@@ -20,7 +21,13 @@ const target = (baseURL: string, protocol: ModelProtocol = 'anthropic-messages')
   kind: 'model', label: 'Fixture model', options: {},
   route: { kind: 'route', route: { protocol, dialect: 'standard', model: 'fixture-model', baseURL, auth: { kind: 'api-key', credentialRef: 'FIXTURE_KEY', source: 'credentials' } } },
 })
-const dependencies = (): ModelSearchDeps => ({ apiKey: async () => 'fixture-key', accountToken: async () => undefined })
+const accountCred = (token: string): AccountRequestCredential => ({
+  headers: { 'x-dsh-auth-token': token },
+  credentialHeaders: { 'x-dsh-auth-token': token },
+  revoked: new AbortController().signal,
+  reject: async () => undefined,
+})
+const dependencies = (): ModelSearchDeps => ({ apiKey: async () => 'fixture-key', accountCredential: async () => undefined })
 
 async function localServer(handler: RequestListener) {
   const server = createServer(handler)
@@ -59,7 +66,7 @@ describe('model search execution', () => {
     const server = await localServer((_req, res) => { res.end(JSON.stringify(response('anthropic-messages', content))) })
     try {
       const selected = access === 'api-key' ? target(server.url) : { ...target(server.url), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'fixture-model', baseURL: server.url, auth: { kind: 'account' } } } } as const
-      const deps = { apiKey: async () => secret, accountToken: async () => secret }
+      const deps = { apiKey: async () => secret, accountCredential: async () => accountCred(secret) }
       await expect(executeModelSearch(selected, request, deps)).resolves.toMatchObject({ content: 'raw=[redacted]; trim=[redacted]; excerpt=[redacted]; literal=\\n' })
     } finally { await server.close() }
   })
@@ -77,7 +84,7 @@ describe('model search execution', () => {
       })
     })
     try {
-      const deps = { ...dependencies(), apiKey: vi.fn(async () => '  fixture-key  '), accountToken: vi.fn(async () => undefined) }
+      const deps = { ...dependencies(), apiKey: vi.fn(async () => '  fixture-key  '), accountCredential: vi.fn(async () => undefined) }
       const selected = target(server.url + '/gateway/', protocol)
       const result = await executeModelSearch(selected, request, deps)
       const captured = await received.promise
@@ -100,7 +107,7 @@ describe('model search execution', () => {
         if (protocol === 'openai-responses') expect(captured.body).toMatchObject({ tool_choice: 'auto' })
       }
       expect(deps.apiKey).toHaveBeenCalledWith('FIXTURE_KEY', 'credentials')
-      expect(deps.accountToken).not.toHaveBeenCalled()
+      expect(deps.accountCredential).not.toHaveBeenCalled()
       expect(result).toEqual({ sources: [{ url: 'https://a.test', title: 'A' }], content: 'Answer', truncated: false })
     } finally { await server.close() }
   })
@@ -110,11 +117,11 @@ describe('model search execution', () => {
     const server = await localServer((req, res) => { seen.push(req.headers); res.end(JSON.stringify(response('anthropic-messages'))) })
     try {
       const selected: ModelSearchTarget = { ...target(server.url), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'fixture-model', baseURL: server.url, auth: { kind: 'account' } } } }
-      const deps = { ...dependencies(), apiKey: vi.fn(async () => 'never'), accountToken: vi.fn(async () => 'fixture-account-token') }
+      const deps = { ...dependencies(), apiKey: vi.fn(async () => 'never'), accountCredential: vi.fn(async () => accountCred('fixture-account-token')) }
       await executeModelSearch(selected, request, deps)
       await executeModelSearch(selected, request, deps)
-      expect(deps.accountToken).toHaveBeenCalledTimes(2)
-      expect(deps.accountToken).toHaveBeenCalledWith(server.url + '/v1/messages')
+      expect(deps.accountCredential).toHaveBeenCalledTimes(2)
+      expect(deps.accountCredential).toHaveBeenCalledWith(server.url + '/v1/messages')
       expect(deps.apiKey).not.toHaveBeenCalled()
       for (const headers of seen) {
         expect(headers['x-dsh-auth-token']).toBe('fixture-account-token')
@@ -148,7 +155,7 @@ describe('model search execution', () => {
     vi.stubGlobal('fetch', fetch)
     try {
       const selected: ModelSearchTarget = { ...target('https://fixture.test'), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'm', baseURL: 'https://fixture.test', auth: { kind: 'account' } } } }
-      const deps = { apiKey: vi.fn(async () => 'never'), accountToken: async () => token, onDiagnostic: vi.fn() }
+      const deps = { apiKey: vi.fn(async () => 'never'), accountCredential: async () => accountCred(token), onDiagnostic: vi.fn() }
       const failed = executeModelSearch(selected, request, deps)
       await expect(failed).rejects.toMatchObject({ code: 'WEB_PROVIDER_CREDENTIAL_MISSING', message: prefix + 'the DeepSeek account sign-in is unavailable for this search; ask the user to sign in again or choose another search connection' })
       expect(fetch).not.toHaveBeenCalled()
@@ -166,7 +173,7 @@ describe('model search execution', () => {
     vi.stubGlobal('fetch', fetch)
     try {
       const selected: ModelSearchTarget = { ...target('https://fixture.test'), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'm', baseURL: 'https://fixture.test', auth: { kind: 'account' } } } }
-      await executeModelSearch(selected, request, { ...dependencies(), accountToken: async () => token })
+      await executeModelSearch(selected, request, { ...dependencies(), accountCredential: async () => accountCred(token) })
       expect(fetch).toHaveBeenCalledOnce()
     } finally { vi.unstubAllGlobals() }
   })
@@ -213,12 +220,12 @@ describe('model search execution', () => {
   it('copies an account resolver exception before the credential is known', async () => {
     const failure = Object.assign(new TypeError('resolver sk-review-private-credential ' + 'x'.repeat(2100), { cause: new Error('private cause') }), { code: 'RESOLVER_FAILURE' })
     failure.stack = 'original private account stack'
-    const accountToken = vi.fn(async () => { throw failure })
+    const accountCredential = vi.fn(async () => { throw failure })
     const apiKey = vi.fn(async () => 'never')
     const onDiagnostic = vi.fn()
     const selected: ModelSearchTarget = { ...target('https://fixture.test'), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'm', baseURL: 'https://fixture.test', auth: { kind: 'account' } } } }
-    await expect(executeModelSearch(selected, request, { apiKey, accountToken, onDiagnostic })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + 'search failed; check the connection settings or choose another connection' })
-    expect(accountToken).toHaveBeenCalledOnce()
+    await expect(executeModelSearch(selected, request, { apiKey, accountCredential, onDiagnostic })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + 'search failed; check the connection settings or choose another connection' })
+    expect(accountCredential).toHaveBeenCalledOnce()
     expect(apiKey).not.toHaveBeenCalled()
     expect(onDiagnostic).toHaveBeenCalledOnce()
     const diagnostic = onDiagnostic.mock.calls[0]![0] as Error
@@ -236,13 +243,13 @@ describe('model search execution', () => {
     const failure = Object.assign(new Error('request construction failed ' + encoded, { cause: new Error(secret) }), { name: 'Error-' + secret, code: secret })
     failure.stack = 'original stack ' + secret
     const apiKey = vi.fn(async () => secret)
-    const accountToken = vi.fn(async () => secret)
+    const accountCredential = vi.fn(async () => accountCred(secret))
     const onDiagnostic = vi.fn()
     const selected: ModelSearchTarget = access === 'api-key' ? target('https://fixture.test') : { ...target('https://fixture.test'), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'm', baseURL: 'https://fixture.test', auth: { kind: 'account' } } } }
     const brokenRequest = { get query(): string { throw failure } }
-    await expect(executeModelSearch(selected, brokenRequest, { apiKey, accountToken, onDiagnostic })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + 'search failed; check the connection settings or choose another connection' })
-    expect(access === 'api-key' ? apiKey : accountToken).toHaveBeenCalledOnce()
-    expect(access === 'api-key' ? accountToken : apiKey).not.toHaveBeenCalled()
+    await expect(executeModelSearch(selected, brokenRequest, { apiKey, accountCredential, onDiagnostic })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + 'search failed; check the connection settings or choose another connection' })
+    expect(access === 'api-key' ? apiKey : accountCredential).toHaveBeenCalledOnce()
+    expect(access === 'api-key' ? accountCredential : apiKey).not.toHaveBeenCalled()
     expect(onDiagnostic).toHaveBeenCalledOnce()
     const diagnostic = onDiagnostic.mock.calls[0]![0] as Error
     expect(diagnostic).not.toBe(failure)
@@ -320,7 +327,7 @@ describe('model search execution', () => {
     try {
       const selected = access === 'api-key' ? target(server.url) : { ...target(server.url), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'fixture-model', baseURL: server.url, auth: { kind: 'account' } } } } as const
       const message = access === 'api-key' ? 'Fixture model rejected the API key (HTTP 401); ask the user to check the key in connection settings' : 'Fixture model rejected the account sign-in (HTTP 401); ask the user to sign in to DeepSeek again'
-      await expect(executeModelSearch(selected, request, { ...dependencies(), accountToken: async () => 'token' })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + message + (detail ? "\n\nFixture model's response was withheld because it contained this request's credential." : '') })
+      await expect(executeModelSearch(selected, request, { ...dependencies(), accountCredential: async () => accountCred('token') })).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + message + (detail ? "\n\nFixture model's response was withheld because it contained this request's credential." : '') })
       expect(visits).toBe(1)
     } finally { await server.close() }
   })
@@ -371,7 +378,7 @@ it.each(['api-key', 'account'] as const)('fixes every dependency exception befor
     const selected: ModelSearchTarget = access === 'api-key' ? target('https://fixture.test') : {
       ...target('https://fixture.test'), route: { kind: 'route', route: { protocol: 'anthropic-messages', dialect: 'deepseek', model: 'm', baseURL: 'https://fixture.test', auth: { kind: 'account' } } },
     }
-    const deps = { ...dependencies(), ...(access === 'api-key' ? { apiKey: resolve } : { accountToken: resolve }), onDiagnostic }
+    const deps = { ...dependencies(), ...(access === 'api-key' ? { apiKey: resolve } : { accountCredential: resolve }), onDiagnostic }
     const pending = executeModelSearch(selected, request, deps)
     const message = 'search failed; check the connection settings or choose another connection'
     await expect(pending).rejects.toMatchObject({ code: 'WEB_PROVIDER_ERROR', message: prefix + message })

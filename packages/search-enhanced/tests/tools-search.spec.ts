@@ -38,7 +38,7 @@ async function host(access: Partial<Access>, provider: (request: WebSearchReques
   await ctx.plugin(AgentLoop)
   await ctx.plugin(WebRuntime, {})
   await ctx.plugin({ inject: ['web'], apply: (scope: Context) => { scope.web.registerSearchProvider({ id: 'fake', available: () => true, search: provider }) } })
-  await ctx.plugin({ inject: ['tools', 'web', 'systemPrompt'], apply: (scope: Context) => ToolWeb.apply(scope, ToolWeb.Config({ fetch: false })) })
+  await ctx.plugin({ inject: ['tools', 'web', 'systemPrompt', 'agents'], apply: (scope: Context) => ToolWeb.apply(scope, ToolWeb.Config({ fetch: false })) })
   await ctx.fiber.await()
   const tools = searchEnhanced(ctx).tools({ run: unexpected, list: unexpected, ready: unexpected, ...access })
   ctx.tools.register(tools.action)
@@ -63,7 +63,7 @@ const sources = (site: string, count: number) => Array.from({ length: count }, (
 describe('definitions', () => {
   it('match the design text, with the native argument first and provider last', async () => {
     const { ctx } = await host({})
-    const schemas = Object.fromEntries(ctx.tools.schemas().map(schema => [schema.name, schema]))
+    const schemas = Object.fromEntries(ctx.tools.getAll().map(schema => [schema.name, schema]))
     expect(schemas.web_search_enhanced).toMatchObject({
       description: 'Search the web through a provider you choose. Use web_search unless you need a specific provider: one the user named, a specialized index, or another after web_search fails.',
       parameters: {
@@ -83,10 +83,12 @@ describe('definitions', () => {
     })
   })
 
-  it('declare the timeouts and parallel safety', async () => {
+  it('declares independent host visibility, timeouts, and parallel safety', async () => {
     const { ctx } = await host({})
     const action = ctx.tools.get('web_search_enhanced')
     const list = ctx.tools.get('list_web_search_providers')
+    expect(action?.host).toBe('independent')
+    expect(list?.host).toBe('independent')
     expect(action?.timeoutMs).toBe(100_000)
     expect(list?.timeoutMs).toBeUndefined()
     expect(action?.isConcurrencySafe?.({ queries: ['q'], provider: 'builtin:exa' })).toBe(true)
@@ -107,12 +109,12 @@ describe('arguments', () => {
     expect(ready).not.toHaveBeenCalled()
   })
 
-  it('words query problems exactly as tool-web does, behind the argument-error prefix', async () => {
+  it('words query problems exactly as tool-web does, with matching argument-error wording', async () => {
     const { run } = await host({})
     for (const queries of [[], ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'], ['a', ' \t ']]) {
       const native = failure(await run('web_search', { queries }))
       const enhanced = failure(await run('web_search_enhanced', { queries, provider: 'builtin:exa' }))
-      expect(enhanced?.message).toBe(`invalid arguments: ${native?.message}`)
+      expect(enhanced?.message).toBe(native?.message)
     }
   })
 
@@ -229,6 +231,24 @@ describe('byte parity with tool-web web_search', () => {
       expect(enhanced.value).toEqual({ provider: 'custom:lab', ...native.value as object })
     })
   }
+
+  it('matches web_search summary normalization and 800-char surrogate-safe truncation', async () => {
+    const longSummary = 'alpha   beta\n\ngamma ' + 'x'.repeat(780) + '\uD83D\uDE00tail'
+    const pageSummary: WebSearchResult = {
+      sources: [{ url: 'https://summary.test/1', title: 'Summary', snippet: 'short snippet', summary: longSummary }],
+      truncated: false,
+    }
+    const { run } = await host({ run: async () => done(pageSummary) }, async () => pageSummary)
+    const native = await run('web_search', { queries: ['summary'] })
+    const enhanced = await run('web_search_enhanced', { queries: ['summary'], provider: 'custom:lab' })
+    expect(native.isError).toBe(false)
+    expect(enhanced.isError).toBe(false)
+    expect(text(enhanced)).toBe(`Provider: custom:lab\n\n${text(native)}`)
+    expect(enhanced.value).toEqual({ provider: 'custom:lab', ...native.value as object })
+    const projected = (enhanced.value as { sources: Array<{ summary?: string }> }).sources[0]!.summary!
+    expect(projected.length).toBeLessThanOrEqual(800)
+    expect(projected.endsWith('…')).toBe(true)
+  })
 })
 
 describe('list_web_search_providers', () => {

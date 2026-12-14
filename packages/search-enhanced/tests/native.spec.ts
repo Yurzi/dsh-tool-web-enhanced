@@ -20,13 +20,26 @@ import { createNativeBackend, type NativeOverrides } from '../src/backends/nativ
 
 function mountNetworkAccount(
   ctx: Context,
-  custom: Partial<Pick<DeepSeekAccount, 'resolveToken' | 'rejectToken'>> = {},
+  custom: {
+    resolveToken?: (endpoint: string) => Promise<string | undefined>
+    rejectToken?: (token: string) => Promise<void>
+    resolveRequestCredential?: DeepSeekAccount['resolveRequestCredential']
+  } = {},
 ) {
   const rejected: string[] = []
-  const account: Pick<DeepSeekAccount, 'resolveToken' | 'rejectToken'> = {
-    resolveToken: async endpoint => (await fetch(endpoint)).text(),
-    rejectToken: async token => { rejected.push(token) },
-    ...custom,
+  const resolveToken = custom.resolveToken ?? (async (endpoint: string) => (await fetch(endpoint)).text())
+  const rejectToken = custom.rejectToken ?? (async (token: string) => { rejected.push(token) })
+  const account: Pick<DeepSeekAccount, 'resolveRequestCredential'> = {
+    resolveRequestCredential: custom.resolveRequestCredential ?? (async endpoint => {
+      const token = await resolveToken(endpoint)
+      if (token === undefined || token.length === 0) return undefined
+      return {
+        headers: { 'x-dsh-auth-token': token },
+        credentialHeaders: { 'x-dsh-auth-token': token },
+        revoked: new AbortController().signal,
+        reject: () => rejectToken(token),
+      }
+    }),
   }
   ctx.provide('deepseekAccount', account as DeepSeekAccount)
   return { rejected }
@@ -247,10 +260,15 @@ describe('native credential and option resolution', () => {
   it.each([undefined, 'stored-key'] as const)('treats a present credential service as authoritative (%s)', async value => {
     const ctx = context({ DEEPSEEK_API_KEY: 'ambient-must-not-win' })
     const credentials = new MemoryCredentials(ctx)
+    const endpoint = DEEPSEEK_WEB_API_BASE_URL + '/search'
     if (value !== undefined) await credentials.set(credentialRef('DEEPSEEK_API_KEY'), value)
-    await expect(nativeAuth(ctx, 'DEEPSEEK_API_KEY').resolveApiKey()).resolves.toBe(value)
+    const apiKeyResult = await nativeAuth(ctx, 'DEEPSEEK_API_KEY').webCandidates(endpoint)[1]!.resolve()
+    expect(apiKeyResult?.headers.authorization).toBe(value === undefined ? undefined : `Bearer ${value}`)
     await credentials.set(credentialRef('DEEPSEEK_API_KEY'), 'rotated-key')
-    await expect(nativeAuth(ctx, 'DEEPSEEK_API_KEY').resolveApiKey()).resolves.toBe('rotated-key')
+    await expect(nativeAuth(ctx, 'DEEPSEEK_API_KEY').webCandidates(endpoint)[1]!.resolve()).resolves.toMatchObject({
+      kind: 'api-key',
+      headers: { authorization: 'Bearer rotated-key' },
+    })
   })
 
   it.each([
@@ -268,9 +286,10 @@ describe('native credential and option resolution', () => {
     vi.stubGlobal('fetch', network)
     const endpoint = 'https://api.deepseek.com/v1/tools/search'
     const auth = nativeAuth(ctx, 'DEEPSEEK_API_KEY')
-    await expect(auth.resolveAccountToken(endpoint)).resolves.toBeUndefined()
+    await expect(auth.webCandidates(endpoint)[0]!.resolve()).resolves.toBeUndefined()
     const expected = provider === 'deepseek-account' && hasAccount ? 'account-token' : undefined
-    await expect(ctx.agents.withInitiator(handle.agent, () => auth.resolveAccountToken(endpoint))).resolves.toBe(expected)
+    const resolved = await ctx.agents.withInitiator(handle.agent, () => auth.webCandidates(endpoint)[0]!.resolve())
+    expect(resolved?.headers['x-dsh-auth-token']).toBe(expected)
     if (expected === undefined) expect(network).not.toHaveBeenCalled()
     else expect(network).toHaveBeenCalledExactlyOnceWith(endpoint)
   })
@@ -280,25 +299,27 @@ describe('native credential and option resolution', () => {
     [{ DEEPSEEK_API_KEY: '' }, 'DEEPSEEK_API_KEY', undefined],
     [{}, 'DEEPSEEK_API_KEY', undefined],
   ] as const)('resolves the launch credential plane without a credential service (%s)', async (environment, ref, expected) => {
+    const endpoint = 'https://api.deepseek.com/v1/tools/search'
     const auth = nativeAuth(context(environment), ref)
     expect(auth.apiKeyEnv).toBe(ref)
-    await expect(auth.resolveApiKey()).resolves.toBe(expected)
-    await expect(auth.resolveAccountToken('https://api.deepseek.com/v1/tools/search')).resolves.toBeUndefined()
+    const [account, apiKey] = auth.webCandidates(endpoint)
+    expect((await apiKey!.resolve())?.headers.authorization).toBe(expected === undefined ? undefined : `Bearer ${expected}`)
+    await expect(account!.resolve()).resolves.toBeUndefined()
   })
 
   it('preserves the native endpoint difference: only Messages reads DEEPSEEK_SEARCH_BASE_URL', () => {
     const ctx = context({ DEEPSEEK_BASE_URL: 'https://conversation.test', DEEPSEEK_SEARCH_BASE_URL: 'https://messages.test/base' })
     expect(messagesOptions(ctx, overrides()).baseURL).toBe('https://messages.test/base')
     expect(searchApiOptions(ctx, overrides()).auth.sources).toMatchObject([
-      { kind: 'account', baseURL: DEEPSEEK_WEB_API_BASE_URL },
-      { kind: 'api-key', baseURL: DEEPSEEK_WEB_API_BASE_URL, key: { ref: 'DEEPSEEK_API_KEY' } },
+      { kind: 'account', endpoint: DEEPSEEK_WEB_API_BASE_URL + '/search' },
+      { kind: 'api-key', endpoint: DEEPSEEK_WEB_API_BASE_URL + '/search', reference: 'DEEPSEEK_API_KEY' },
     ])
     expect(searchApiOptions(ctx, overrides()).guidance).toMatchObject({ subject: 'Search', custom: false })
     expect(messagesOptions(context(), overrides()).baseURL).toBe(DEEPSEEK_DEFAULT_BASE_URL)
     expect(messagesOptions(ctx, overrides({ baseURL: 'https://operator.test/base' })).baseURL).toBe('https://operator.test/base')
     expect(searchApiOptions(ctx, overrides({ baseURL: 'https://operator.test/api' })).auth.sources).toMatchObject([
-      { kind: 'account', baseURL: 'https://operator.test/api' },
-      { kind: 'api-key', baseURL: 'https://operator.test/api', key: { ref: 'DEEPSEEK_API_KEY' } },
+      { kind: 'account', endpoint: 'https://operator.test/api/search' },
+      { kind: 'api-key', endpoint: 'https://operator.test/api/search', reference: 'DEEPSEEK_API_KEY' },
     ])
     expect(searchApiOptions(ctx, overrides({ baseURL: 'https://operator.test/api' })).guidance).toMatchObject({ subject: 'Search', custom: true })
   })

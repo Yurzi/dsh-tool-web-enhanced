@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
 import type { UserConfig } from 'tsdown'
 import { isPlatformModule } from './platform.ts'
-import { cssModules, standardDecorators } from './plugins.ts'
+import { CLIENT_STYLE_MARKER, cssModules, standardDecorators } from './plugins.ts'
 
 interface Manifest {
   readonly name: string
@@ -35,7 +35,7 @@ export function pluginBuild(configUrl: string): UserConfig[] {
   const host: UserConfig = {
     name: manifest.name,
     entry: { index: 'src/index.ts' },
-    outDir: 'lib', format: ['esm'], platform: 'node', target: 'node24.9', fixedExtension: false, dts: false, clean: false,
+    outDir: 'lib', format: ['esm'], platform: 'node', target: 'node24.22', fixedExtension: false, dts: false, clean: false,
     deps: { neverBundle: isHostExternal, alwaysBundle: specifier => !isHostExternal(specifier) },
     define: { __PLUGIN_VERSION__: JSON.stringify(manifest.version) },
     plugins: [standardDecorators()],
@@ -59,7 +59,7 @@ export function pluginBuild(configUrl: string): UserConfig[] {
       entryFileNames: 'client.cjs',
       banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(manifest.name)}, factory: (require) => {`,
       intro: 'var module = { exports: {} }; var exports = module.exports;',
-      footer: 'return module.exports; } });',
+      footer: `return module.exports; }${CLIENT_STYLE_MARKER} });`,
     },
   }
   return [host, client]

@@ -222,7 +222,7 @@ it.each([false, true])('returns from real Settings.update after an old Agent exi
     return handle.agent
   }
   const old = await create('before-update')
-  expect(ctx.tools.schemas(scopeOf(old.ctx))).not.toContainEqual(expect.objectContaining({ name: SEARCH.tools.action }))
+  expect(ctx.tools.getAll(scopeOf(old.ctx))).not.toContainEqual(expect.objectContaining({ name: SEARCH.tools.action }))
   await ctx.settings.update(SEARCH.rowId, { enhancedTools: true })
   expect(ctx.tools.get(SEARCH.tools.action)).toBeDefined()
   await ctx.settings.update(FETCH.rowId, { enhancedTools: true })

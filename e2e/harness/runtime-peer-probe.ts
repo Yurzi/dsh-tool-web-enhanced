@@ -8,7 +8,7 @@ import { type E2EContext, profileDir } from './environment.ts'
 import { bootHost } from './host.ts'
 import { auditHostRuntime } from './host-runtime-peers.ts'
 
-// Separate real profiles run in separate Node processes. TUI 0.16.1 patches Cordis
+// Separate real profiles run in separate Node processes. TUI 0.21.2 patches Cordis
 // globally and cannot load two independently installed copies into one isolate.
 const [install, profileName, overlay, output] = process.argv.slice(2)
 assert(install !== undefined && profileName !== undefined && overlay !== undefined && output !== undefined)

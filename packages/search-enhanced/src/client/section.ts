@@ -1,6 +1,6 @@
 import { createElement, useEffect, useState } from 'react'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import { SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
+import { SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useObservable, type ConnectionSection } from 'dsh-tool-web-enhanced-core/client'
 import { FRESHNESS, type Freshness } from '../catalog.ts'
 import { describe, freshnessLabel, sourceText, writeFailureText, type Translate } from './connections.ts'

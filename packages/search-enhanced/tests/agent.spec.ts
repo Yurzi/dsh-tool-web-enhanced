@@ -96,8 +96,8 @@ it('hides an ancestor Web preset tool from only the off Agent, never relying on 
   expect(ctx.tools.get('web_search')).toBeUndefined()
   expect(ctx.tools.get('web_search', onScope)).toBeDefined()
   expect(ctx.tools.get('web_search', offScope)).toBeUndefined()
-  expect(ctx.tools.schemas(offScope).map(schema => schema.name)).toEqual(['web_fetch'])
-  expect(ctx.tools.schemas(onScope).map(schema => schema.name)).toEqual(['web_search', 'web_fetch'])
+  expect(ctx.tools.getAll(offScope).map(schema => schema.name)).toEqual(['web_fetch'])
+  expect(ctx.tools.getAll(onScope).map(schema => schema.name)).toEqual(['web_search', 'web_fetch'])
   await expect(ctx.agents.withInitiator(off.agent, () => ctx.web.search({ query: 'off' }))).rejects.toMatchObject({ code: 'WEB_PROVIDER_UNAVAILABLE' })
   await ctx.settings.update('web', { searchProvider: 'other-provider' })
   // Schemas are assembled before agent/request: the old Agent must already be visible.
@@ -120,7 +120,7 @@ it('a seeded subagent_fork inherits off before its first request assembles tools
   const { ctx, create } = await presetHost()
   const fork = await create('off-fork', 'off')
   cleanups.push(() => fork.dispose())
-  expect(ctx.tools.schemas(scopeOf(fork.agent.ctx)).map(schema => schema.name)).not.toContain('web_search')
+  expect(ctx.tools.getAll(scopeOf(fork.agent.ctx)).map(schema => schema.name)).not.toContain('web_search')
 })
 
 it('forget explicitly lifts a live Agent restriction', async () => {
@@ -201,7 +201,7 @@ async function mountWebSettings(ctx: Context, root: string, routes: Record<strin
   }
   const dir = join(root, 'profile')
   boot.initProfile(dir, [])
-  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlays: [], telemetryDisabledEnv: undefined }
+  const profile = { name: 'test', startedBundles: [], dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor: join(root, 'package.json'), cwd: root, home: root, overlayPaths: [], telemetryDisabledEnv: undefined }
   await writeFile(profile.installAnchor, JSON.stringify({ name: 'search-agent-test' }))
   await writeFile(join(dir, 'cordis.yml'), '[]')
   await writeFile(profile.patchPath, JSON.stringify([{ insert: [

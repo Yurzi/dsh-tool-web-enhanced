@@ -9,7 +9,7 @@ import { reviewDirectory } from './review.ts'
 /** A real PTY, not a mocked TTY flag; waits are driven by output events. */
 export function startTerminal(e2e: E2EContext, args: readonly string[], executable = e2e.cli, artifactName = 'm6-tui-pty') {
   const child = spawn('python3', [join(import.meta.dirname, 'terminal-pty.py'), executable, ...args], {
-    cwd: run, env: { ...e2e.env, TERM: 'xterm-256color', DSH_TUI_LANG: 'en', DSH_TUI_LAUNCHER_VERSION: '0.16.1' },
+    cwd: run, env: { ...e2e.env, TERM: 'xterm-256color', DSH_TUI_LANG: 'en', DSH_TUI_LAUNCHER_VERSION: '0.21.2' },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
   const events = new EventEmitter()

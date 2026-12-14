@@ -286,7 +286,7 @@ describe('fetchConnections real Host', () => {
 
   it('describes a cold conversation with API-key readiness only even when an account is signed in', async () => {
     const h = await host()
-    h.ctx.provide('deepseekAccount', { resolveToken: async () => { throw new Error('unknown models must not resolve account tokens') } } as never)
+    h.ctx.provide('deepseekAccount', { resolveRequestCredential: async () => { throw new Error('unknown models must not resolve account tokens') } } as never)
     const connections = await describeConnections(h.ctx, resolveSettings(localSettings([])), undefined)
     expect(connections.find(connection => connection.id === 'builtin:local')).toMatchObject({ access: 'keyless', status: 'ready' })
     expect(connections.find(connection => connection.id === 'builtin:deepseek-fetch-api')).toMatchObject({ access: 'api-key', status: 'needs-credential' })
@@ -304,7 +304,7 @@ describe('fetchConnections real Host', () => {
       { id: 'builtin:anysearch', label: 'AnySearch', kind: 'adapter', remote: true, access: 'api-key', status: 'disabled' },
     ])
     const tokenEndpoints: string[] = []
-    h.ctx.provide('deepseekAccount', { resolveToken: async (endpoint: string) => { tokenEndpoints.push(endpoint); return 'account-token' } } as never)
+    h.ctx.provide('deepseekAccount', { resolveRequestCredential: async (endpoint: string) => { tokenEndpoints.push(endpoint); return { headers: { 'x-dsh-auth-token': 'account-token' }, credentialHeaders: { 'x-dsh-auth-token': 'account-token' }, revoked: new AbortController().signal, reject: async () => {} } } } as never)
     const agent = await h.add('account', { agentOptions: { provider: 'deepseek-account', model: 'chat' } })
     const connections = (await h.get(agent)).connections
     expect(connections[1]).toMatchObject({ access: 'account', status: 'ready' })

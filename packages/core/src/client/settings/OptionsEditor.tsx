@@ -1,6 +1,6 @@
 /** Optional request options: labelled inputs over editor text, and a self-saving form around them. */
 import { useState, type KeyboardEvent } from 'react'
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientTranslate } from '../command.ts'
 import { conflictOf, fieldText, fieldValue, isValidText, listProblem, type OptionField, type OptionGroup, type FieldTexts } from './fields.ts'
 import { classNames, type SettingsClasses, type SettingsParts } from './parts.tsx'

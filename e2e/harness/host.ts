@@ -27,7 +27,6 @@ export interface Host {
 interface AppBoot {
   loadProfile(binName: string, name: string, installAnchor: string): { dir: string; patchPath: string; layers: { packageName: string }[] }
   createRuntimeResolution(options: { installAnchor: string; profile: unknown }): Promise<RuntimePackageTable>
-  loadOverlayPatches(binName: string, file: string): unknown[]
   readProfilePatches(binName: string, context: object, profile: unknown): unknown[]
   boot(binName: string, configPath: string, patches: unknown[], prepare: (ctx: Context) => Promise<void>): Promise<Context>
   PluginPackages: object
@@ -66,7 +65,7 @@ export async function bootHost(e2e: E2EContext, overlays: readonly string[] = []
     startedBundles: profile.layers.map(layer => layer.packageName),
     cwd: run,
     home: e2e.env.DSH_HOME,
-    overlays: [HOST_PLANE, ...overlays].flatMap(file => app.loadOverlayPatches(BIN, file)),
+    overlayPaths: [HOST_PLANE, ...overlays],
     telemetryDisabledEnv: '1',
   }
   const listeners = new Set<() => void>()
