@@ -196,17 +196,14 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Screenshot matr
       await page.setViewportSize({ width, height: desktop.height })
       // The row re-measures on resize and the sidebar animates below 768 px: wait for the settled layout.
       await expect.poll(async () => {
-        const { compact, labels } = await button.evaluate(element => ({
-          // The documented compact signal the composer row sets for its model seat.
-          compact: getComputedStyle(element).getPropertyValue('--dsh-composer-model-text-display').trim() === 'none',
-          labels: [...element.querySelectorAll('[data-capability]')].some(side => side.getBoundingClientRect().width > 0),
-        }))
+        const labels = await button.evaluate(element =>
+          [...element.querySelectorAll('[data-capability]')].some(side => side.getBoundingClientRect().width > 0))
+        // DSH 0.4 sets the public display variable only on the model seat.
         const modelCompact = await model.evaluate(element => getComputedStyle(element).getPropertyValue('--dsh-composer-model-text-display').trim() === 'none')
-        expect(compact).toBe(modelCompact)
         const row = await middle(button)
         const oneLine = Math.abs(row - await middle(commands)) < 6 && Math.abs(row - await middle(send)) < 6
-        if (compact) compactWidths.push(width)
-        return { width, labelsFollowModel: labels === !compact, oneLine }
+        if (modelCompact) compactWidths.push(width)
+        return { width, labelsFollowModel: labels === !modelCompact, oneLine }
       }, { timeout: 5000 }).toEqual({ width, labelsFollowModel: true, oneLine: true })
       if (width === 600) await app.screenshot('composer-compact-600')
     }

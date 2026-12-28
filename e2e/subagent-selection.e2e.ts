@@ -102,12 +102,12 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Subagent connec
     const page = app!.page
     const search = page.getByRole('button', { name: 'Search sessions', exact: true })
     if (await search.getAttribute('aria-expanded') !== 'true') await search.click()
-    await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.title)
+    await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(fixture.title)
     const row = page.getByRole('treeitem').filter({ has: page.getByText(fixture.title, { exact: true }) })
     await row.click()
     await page.locator('[data-conversation-session="' + parentId + '"]').waitFor()
     // Search results intentionally omit the ordinary sidebar row-action slots.
-    await search.click()
+    await page.getByRole('textbox', { name: 'Search sessions', exact: true }).press('Escape')
   }
 
   async function chooseBoth(suffix: 'A' | 'B') {

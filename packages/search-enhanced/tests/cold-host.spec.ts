@@ -11,7 +11,7 @@ import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import AgentDefaultModel from '@deepseek-ai/dsh-agent-default-model'
 import Gateway from '@deepseek-ai/dsh-api-gateway'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import { SessionId, SessionLogOffset, type SessionStore } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import * as SessionPersistenceJsonl from '@deepseek-ai/dsh-session-persistence-jsonl'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
@@ -21,6 +21,7 @@ import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import WebRuntime from '@deepseek-ai/dsh-web'
 import { SEARCH } from 'dsh-tool-web-enhanced-core/shared'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createSessionAgent } from '../../core/tests/fixtures/session-agent.ts'
 import { installSearch } from '../src/host/runtime.ts'
 import { resolveSettings } from '../src/settings/resolve.ts'
 import type { CustomConnection } from '../src/settings/types.ts'
@@ -119,17 +120,16 @@ describe('cold child capability recovery', () => {
     await h.invoke('set', { sessionId: parent.agent.id, connectionId: 'custom:old', expectedRevision: 0 })
     const memory = await h.invoke('pairings')
     expect(memory).toEqual({ pairings: [{ ...model, connectionId: 'custom:old' }] })
-    const child = await h.ctx.agents.create({
+    const child = await createSessionAgent(h.ctx, {
       sessionId: SessionId('child'), agentOptions: model,
       meta: { cwd: h.root, parentSession: parent.agent.id, origin: 'subagent', isSeeded: seeded },
-      ...(seeded ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
     })
     cleanups.push(() => child.dispose())
     // No manual Sessions.current: even the initial live seat needs agent/created capture.
     await h.search(child.agent, 'live')
     expect(api.calls).toEqual([{ path: '/old', query: 'live' }])
     const id = child.agent.session.id
-    const sessions = h.ctx.sessions as unknown as SessionStore
+    const sessions = h.ctx.sessions
     await sessions.flush(child.agent.session)
     await child.dispose()
     expect(h.ctx.agents.get(id)).toBeUndefined()

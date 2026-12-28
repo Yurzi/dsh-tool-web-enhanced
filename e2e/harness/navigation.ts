@@ -26,17 +26,18 @@ export async function openPluginsPanel(page: Page, language: 'en' | 'zh' = 'en')
   }
 }
 
-/** Navigate through the public Plugins UI, including its existing back controls. */
-export async function openBundle(page: Page): Promise<Locator> {
-  await openPluginsPanel(page)
-  const back = page.getByRole('button', { name: 'Back to Web Tools Enhanced', exact: true })
-  if (await back.isVisible()) await back.click()
+/** The plugin sidebar and the component back button both lead to the bundle. */
+export async function openBundle(page: Page, language: 'en' | 'zh' = 'en'): Promise<Locator> {
+  await openPluginsPanel(page, language)
+  const title = language === 'zh' ? '增强网页工具' : 'Web Tools Enhanced'
+  const navigation = page.getByRole('navigation', { name: language === 'zh' ? '插件导航' : 'Plugin navigation', exact: true })
+  const entry = navigation.getByRole('button', { name: title, exact: true })
+  const back = page.getByRole('button', { name: (language === 'zh' ? '返回 ' : 'Back to ') + title, exact: true })
   const detail = page.locator('[data-plugin-detail="' + PROFILE_PACKAGE + '"]')
-  if (!await detail.isVisible()) {
-    const card = page.locator('[data-plugin-package="' + PROFILE_PACKAGE + '"]')
-    await card.getByRole('button', { name: /^View / }).click()
-  }
-  await detail.getByRole('heading', { name: 'Web Tools Enhanced', exact: true }).waitFor()
+  await detail.or(back).or(entry).first().waitFor()
+  if (await back.isVisible()) await back.click()
+  else if (!await detail.isVisible()) await entry.click()
+  await detail.getByRole('heading', { name: title, exact: true }).waitFor()
   return detail
 }
 
@@ -62,10 +63,10 @@ export async function openFetchSettings(page: Page, local = true): Promise<Locat
   return settings
 }
 
-/** Choose a real workspace with the native sidebar picker, including its asynchronous initial scan. */
+/** Choose a real workspace with the Web sidebar picker, including its asynchronous initial scan. */
 export async function chooseWorkspaceDirectory(page: Page, directory: string): Promise<void> {
   await page.getByRole('button', { name: 'Add workspace', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Select Workspace Directory', exact: true })
+  const picker = page.getByRole('dialog', { name: 'Select folder', exact: true })
   await expect.poll(() => picker.getByRole('button', { name: 'Open', exact: true }).isEnabled()).toBe(true)
   await picker.getByRole('button', { name: 'Edit path', exact: true }).click()
   const path = picker.getByRole('textbox', { name: 'Edit path', exact: true })

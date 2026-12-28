@@ -31,11 +31,11 @@ docs/orchestration-prompt.md：维护者维护的多 agent 开发任务说明（
 
 | 包目录 / manifest | npm 名称 | 版本 | exports 与 DSH 元数据 |
 | --- | --- | --- | --- |
-| [profile](<../packages/profile/package.json>) | dsh-tool-web-enhanced-profile | 0.1.6 | 导出 patch、locale、icon、package.json；dsh.bundle.patch 指向 patch。 |
+| [profile](<../packages/profile/package.json>) | dsh-tool-web-enhanced-profile | 0.1.7 | 导出 patch、locale、icon、package.json；dsh.bundle.patch 指向 patch。 |
 | [core](<../packages/core/package.json>) | dsh-tool-web-enhanced-core | 0.0.0 | private；./shared、./host、./client 直接指向源码；无 dsh 字段。 |
-| [search-enhanced](<../packages/search-enhanced/package.json>) | dsh-web-search-enhanced | 0.2.6 | 插件导出；dsh.client.platform = web。 |
-| [fetch-enhanced](<../packages/fetch-enhanced/package.json>) | dsh-web-fetch-enhanced | 0.2.6 | 插件导出；dsh.client.platform = web。 |
-| [ui](<../packages/ui/package.json>) | dsh-tool-web-enhanced-ui | 0.1.6 | 插件导出；dsh.client.platform = web。 |
+| [search-enhanced](<../packages/search-enhanced/package.json>) | dsh-web-search-enhanced | 0.2.7 | 插件导出；dsh.client.platform = web。 |
+| [fetch-enhanced](<../packages/fetch-enhanced/package.json>) | dsh-web-fetch-enhanced | 0.2.7 | 插件导出；dsh.client.platform = web。 |
+| [ui](<../packages/ui/package.json>) | dsh-tool-web-enhanced-ui | 0.1.7 | 插件导出；dsh.client.platform = web。 |
 
 三个插件共用 exports：`. → ./lib/index.js`、`./client → ./lib/client.cjs`，以及 locale JSON、icon SVG 与 package.json；均为 `sideEffects: false`，没有运行时 dependencies。profile 的 dependencies 是三个公开插件；core 只作为开发依赖参与内联。
 
@@ -260,6 +260,7 @@ src/
 | [host-plane.yml](<../e2e/fixtures/host-plane.yml>) | 关闭浏览器服务行，保留 Host 所需服务。 |
 | [command-defaults.yml](<../e2e/fixtures/command-defaults.yml>) | 命令往返用的免凭据默认搜索连接（显式启用 OpenAlex）。 |
 | [remote-enabled.yml](<../e2e/fixtures/remote-enabled.yml>) / [search-exa-enabled.yml](<../e2e/fixtures/search-exa-enabled.yml>) / [fetch-remote-loopback.yml](<../e2e/fixtures/fetch-remote-loopback.yml>) | 显式启用缺省停用的远程服务（两侧的远程服务；只有 search Exa；fetch 的远程服务加回环白名单），不发远程请求。 |
+| [chat-tools.yml](<../e2e/fixtures/chat-tools.yml>) | 打开两侧增强工具，为 chat 验证配置回环抓取标识。 |
 | [enhanced-tools.yml](<../e2e/fixtures/enhanced-tools.yml>) / [enhanced-flow.ts](<../e2e/fixtures/enhanced-flow.ts>) | 两侧打开增强工具；回环模型驱动的四个工具调用、两行设置（固定模型搜索与自定义抓取连接）与期望文本。 |
 | [disable-search.yml](<../e2e/fixtures/disable-search.yml>) / [disable-fetch.yml](<../e2e/fixtures/disable-fetch.yml>) / [disable-ui.yml](<../e2e/fixtures/disable-ui.yml>) | 分别停用搜索、抓取与共享 UI 行。 |
 | [fetch-allow-loopback.yml](<../e2e/fixtures/fetch-allow-loopback.yml>) / [fetch-native-route.yml](<../e2e/fixtures/fetch-native-route.yml>) | 显式允许回环的本地连接；把抓取路由切到原生 HTTP。 |
@@ -290,7 +291,7 @@ src/
 | [search-model-visuals.e2e.ts](<../e2e/search-model-visuals.e2e.ts>) | 列表参数、互斥冲突恢复持久化、信任及 model 菜单状态 | 是 | 每例独立 |
 | [screenshots.e2e.ts](<../e2e/screenshots.e2e.ts>) | 主题、视口、菜单和设置截图矩阵；输入栏宽度扫描下按钮随模型选择器收起、不折行 | 是 | 套件 |
 | [review-settings-visuals.e2e.ts](<../e2e/review-settings-visuals.e2e.ts>) | 设置交互与中英文响应式截图 | 是 | 每例独立 |
-| [enhanced-visibility.e2e.ts](<../e2e/enhanced-visibility.e2e.ts>) | standard、cordis、PTC、minimal preset 与 base profile 上新旧对话的增强工具表；停用一个插件行只少它的两个工具；fetch 路由到原生 HTTP 时没有 fetch 的增强工具 | 否 | 独立 |
+| [enhanced-visibility.e2e.ts](<../e2e/enhanced-visibility.e2e.ts>) | chat 原生抓取和白名单、standard、cordis、PTC、minimal preset 与 base profile 上新旧对话的增强工具表；停用一个插件行只少它的两个工具；fetch 路由到原生 HTTP 时没有 fetch 的增强工具 | 否 | 独立 |
 | [enhanced-flow.e2e.ts](<../e2e/enhanced-flow.e2e.ts>) | 回环假模型驱动真实 Agent 调用四个增强工具，按指定 provider 执行且不改两侧会话选择；通用工具行的截图矩阵 | Host 部分否，截图是 | 独立 |
 | [enhanced-settings.e2e.ts](<../e2e/enhanced-settings.e2e.ts>) | “增强工具”一节、远程服务缺省停用与菜单底部提示的宽度 / 主题 / 语言矩阵；在设置页打开远程服务后菜单与新 Agent 的 provider 列表 | 是 | 独立 |
 | [enhanced-hot-switch.e2e.ts](<../e2e/enhanced-hot-switch.e2e.ts>) | 不重启：在 GUI 打开开关后两组工具出现，关掉 search 后下一次请求只少 search 的两个 | 是 | 独立 |
@@ -325,6 +326,8 @@ e2e 当前收集 31 个文件、186 个展开用例，包含真实普通 fork/�
 | fetch-enhanced | 31 | 758 |
 | ui | 7 | 86 |
 | profile | 1 | 8 |
+
+[session-agent.ts](<../packages/core/tests/fixtures/session-agent.ts>) 用 `sessionData.create` 和 `agents.createFromData` 构造带继承历史的真实 Agent。
 
 core 的测试夹具：[fixtures/enhanced.ts](<../packages/core/tests/fixtures/enhanced.ts>)（`inertEnhanced`：开关不打开的测试里，一旦构建或列出工具就报错）、[fixtures/web-settings.ts](<../packages/core/tests/fixtures/web-settings.ts>)（在一次性 profile 上挂真实的 Settings 与 `WebRuntime`）、[fixtures/shipped-preset.ts](<../packages/core/tests/fixtures/shipped-preset.ts>)（注册 DSH 自带的 standard / minimal / PTC Web preset，挂 PTC 运行时）、[fixtures/settings.ts](<../packages/core/tests/fixtures/settings.ts>)、[fixtures/client-command-ui.ts](<../packages/core/tests/fixtures/client-command-ui.ts>)（`commandUiHarness`：在 vm 里按模块加载器协议执行发布的 `dsh-client-ui-commands` 客户端 bundle，得到真实的 `CommandUiRuntime`；只按结构伪造它消费的 `/` 输入源、会话层与 `remote.commands`，`execute` 跑测试给的 Host 处理；两侧 `client-apply` 用它）。
 

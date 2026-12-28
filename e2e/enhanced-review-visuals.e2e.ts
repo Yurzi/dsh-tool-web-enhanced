@@ -13,7 +13,7 @@ import { type App, browserRequired, chromiumPath, openApp, recordBrowserFailure 
 import { isolatedContext, addPlugins, composedRows, profileDir, profilePatchPath } from './harness/environment.ts'
 import { captureEnhancedToolReview } from './harness/enhanced-tool-review.ts'
 import { modelViewport } from './harness/model-visuals.ts'
-import { openPluginsPanel, newSession, openBundle, openConnections, openConnectionTab, openSearchSettings, openFetchSettings } from './harness/navigation.ts'
+import { newSession, openBundle, openConnections, openConnectionTab, openSearchSettings, openFetchSettings } from './harness/navigation.ts'
 import { reviewScreenshot } from './harness/review.ts'
 import { expectTheme, setTheme } from './harness/theme.ts'
 import { type WebServer, startWeb } from './harness/web.ts'
@@ -47,13 +47,7 @@ async function center(target: Locator): Promise<void> {
 async function openSettings(page: Page, capability: typeof SEARCH, locale: View['locale']): Promise<Locator> {
   // DSH's navigation labels and the plugin's metadata have separate locale owners.
   if (locale === 'en-US') return capability === SEARCH ? openSearchSettings(page) : openFetchSettings(page, false)
-  await openPluginsPanel(page, 'zh')
-  const back = page.getByRole('button', { name: /^返回/ }).filter({ hasText: '增强网页工具' })
-  if (await back.isVisible()) await back.click()
-  const bundle = page.locator('[data-plugin-detail="' + PROFILE_PACKAGE + '"]')
-  if (!await bundle.isVisible()) {
-    await page.locator('[data-plugin-package="' + PROFILE_PACKAGE + '"]').getByRole('button', { name: /^查看/ }).click()
-  }
+  const bundle = await openBundle(page, 'zh')
   const title = capability === SEARCH ? searchMeta.meta.title : fetchMeta.meta.title
   await bundle.getByRole('button', { name: '配置 ' + title, exact: true }).click()
   const settings = page.locator('[data-plugin-row-detail="' + rowConfigKey(capability) + '"]')
@@ -273,11 +267,10 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('M5 supplemental
       const { page } = app
       await modelViewport(page, view.width, view.locale === 'zh-CN' ? '全局面板' : 'Global panels')
       const copy = view.locale === 'zh-CN' ? uiZh : uiEn
-      // CLI installation alone does not open guidance: the manager deliberately
-      // presents it only after explicit enablement on the public bundle list.
-      await openPluginsPanel(page, view.locale === 'zh-CN' ? 'zh' : 'en')
-      const card = page.locator('[data-plugin-package="' + PROFILE_PACKAGE + '"]')
-      const enabled = card.getByRole('switch')
+      // Open the detail page and explicitly enable the installed bundle.
+      const bundle = await openBundle(page, view.locale === 'zh-CN' ? 'zh' : 'en')
+      const label = view.locale === 'zh-CN' ? '启用 增强网页工具' : 'Enable Web Tools Enhanced'
+      const enabled = bundle.getByRole('switch', { name: label, exact: true })
       await enabled.waitFor()
       expect(await enabled.isChecked()).toBe(false)
       await enabled.click()

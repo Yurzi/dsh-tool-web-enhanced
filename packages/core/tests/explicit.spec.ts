@@ -6,7 +6,7 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
@@ -17,6 +17,7 @@ import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { scopeOf } from '@deepseek-ai/dsh-scope'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createSessionAgent, type SessionAgentOptions } from './fixtures/session-agent.ts'
 import { SEARCH, selectionContract, type ConnectionView } from '../src/shared/index.ts'
 import { installCapability, InvalidSettingsError, type Capability, type EnhancedAccess, type ExplicitCall } from '../src/host/index.ts'
 import { mountWebSettings } from './fixtures/web-settings.ts'
@@ -71,8 +72,8 @@ async function host(enhancedTools = true, native = false) {
     enhanced: { names: SEARCH.tools, tools, listing },
   }
   const plugin = await ctx.plugin({ apply(scope: Context) { installCapability(scope, capability) } })
-  const create = async (id = 'a', options: Record<string, unknown> = {}) => {
-    const handle = await ctx.agents.create({ sessionId: SessionId(id), ...options })
+  const create = async (id = 'a', options: SessionAgentOptions = {}) => {
+    const handle = await createSessionAgent(ctx, { sessionId: SessionId(id), ...options })
     cleanups.push(() => handle.dispose())
     return handle.agent
   }
@@ -240,7 +241,6 @@ it.each([false, true])('copies parent authorization for spawn/fork (seeded=%s), 
   h.settings().connections.set('builtin:c', connection('builtin:c'))
   const child = await h.create('child', {
     meta: { parentSession: parent.session.id, origin: 'subagent', isSeeded: seeded },
-    ...(seeded ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
   })
   expect(await h.access().ready(h.call(child))).toEqual({ kind: 'read', ids: ['builtin:a', 'builtin:b'] })
   expect(h.domain().table('provider_lists').get(child.id)).toEqual(['builtin:a', 'builtin:b'])

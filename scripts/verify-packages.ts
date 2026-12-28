@@ -25,7 +25,7 @@ const out = mkdtempSync(join(tmpdir(), 'dsh-web-enhanced-pack-'))
 const dshRanges = new Set<string>()
 const rootManifest = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as Manifest
 const repositoryUrl = rootManifest.repository?.url
-const dshBaseline = '>=0.3.0-rc.1 <0.4.0-0'
+const dshBaseline = '>=0.4.0-rc.1 <0.5.0-0'
 const nodeBaseline = '^24.22.3 || >=26.13.1'
 
 try {
@@ -55,9 +55,9 @@ try {
       fail(name, `all published packages and the root must require Node ${nodeBaseline}`)
     }
     if (manifest.dsh?.bundle === undefined) {
-      if (manifest.peerDependencies?.['@deepseek-ai/cordis'] !== '~4.2.0') fail(name, 'Cordis peer must target ~4.2.0')
+      if (manifest.peerDependencies?.['@deepseek-ai/cordis'] !== '~4.3.0') fail(name, 'Cordis peer must target ~4.3.0')
       const schema = manifest.peerDependencies?.['@deepseek-ai/schemastery']
-      if (schema !== undefined && schema !== '^3.20.0') fail(name, 'Schemastery peer must target ^3.20.0')
+      if (schema !== undefined && schema !== '^3.21.0') fail(name, 'Schemastery peer must target ^3.21.0')
     }
     for (const [dep, range] of Object.entries(manifest.peerDependencies ?? {})) {
       if (dep.startsWith('@deepseek-ai/dsh-') && range !== dsh) fail(name, `peer ${dep} ${range} differs from engines.dsh ${dsh}`)

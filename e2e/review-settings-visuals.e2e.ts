@@ -8,7 +8,7 @@ import { zh as uiZh } from '../packages/ui/src/client/locales.ts'
 import { firecrawlResponse } from './fixtures/remote-fetch.ts'
 import { type App, browserRequired, chromiumPath, openApp, recordBrowserFailure } from './harness/browser.ts'
 import { isolatedContext, addPlugins, composedRows, profilePatchPath } from './harness/environment.ts'
-import { openPluginsPanel, openConnectionTab, newSession, openBundle, openConnections, openFetchSettings } from './harness/navigation.ts'
+import { openConnectionTab, newSession, openBundle, openConnections, openFetchSettings } from './harness/navigation.ts'
 import { startRemoteFetchApi } from './harness/remote-fetch-api.ts'
 import { expectTheme, setTheme, type ThemePreference } from './harness/theme.ts'
 import { type WebServer, startWeb } from './harness/web.ts'
@@ -176,10 +176,7 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('UI review setti
     let settings = await openFetchSettings(app.page, false)
     if (view === 'zh-settings') {
       await reopenWithLocale('zh-CN')
-      await openPluginsPanel(app.page, 'zh')
-      const card = app.page.locator('[data-plugin-package="' + PROFILE_PACKAGE + '"]')
-      await card.getByRole('button', { name: /^查看/ }).click()
-      const bundle = app.page.locator('[data-plugin-detail="' + PROFILE_PACKAGE + '"]')
+      const bundle = await openBundle(app.page, 'zh')
       await bundle.getByRole('button', { name: /^配置.*增强网页获取$/ }).click()
       settings = app.page.locator('[data-plugin-row-detail="' + rowConfigKey(FETCH) + '"]')
       await settings.getByRole('heading', { name: fetchZh['defaults.title'], exact: true }).waitFor()
@@ -232,7 +229,8 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('UI review setti
         await option.click()
         await app.page.getByRole('menuitem', { name: fetchText['options.on'], exact: true }).click()
         await expect.poll(() => option.innerText()).toBe(fetchText['options.on'])
-        await expect.poll(() => option.isEnabled()).toBe(true)
+        // The form stays locked through the Host row reload after the write.
+        await expect.poll(() => option.isEnabled(), { timeout: 10_000 }).toBe(true)
         await expect.poll(() => row.getByRole('tab', { name: fetchText['services.accessPersonal'], exact: true }).isEnabled()).toBe(true)
         await expect.poll(() => composedRows(e2e).find(candidate => candidate.id === FETCH.rowId)!.config).toMatchObject({
           connections: { 'builtin:firecrawl': { access: 'api-key', options: { onlyMainContent: true } } },

@@ -150,7 +150,7 @@ describe('Enhanced tools driven by a loopback model in the real Host', () => {
       // Public session search waits for the native workspace source and ignores persisted group expansion.
       const searchButton = current.page.getByRole('button', { name: language === 'zh-CN' ? '搜索会话' : 'Search sessions', exact: true })
       if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-      const input = current.page.getByRole('textbox', { name: language === 'zh-CN' ? '搜索会话名称' : 'Search session names', exact: true })
+      const input = current.page.getByRole('textbox', { name: language === 'zh-CN' ? '搜索会话' : 'Search sessions', exact: true })
       await input.fill(enhancedFlow.title)
       const item = current.page.getByRole('treeitem').filter({ has: current.page.getByText(enhancedFlow.title, { exact: true }) })
       if (await item.getAttribute('aria-selected') !== 'true') await item.click()

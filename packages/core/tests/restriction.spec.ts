@@ -11,7 +11,7 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentPresets from '@deepseek-ai/dsh-agent-preset-registry'
-import { SessionId, SessionLogOffset, type SessionStore } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import * as SessionPersistenceJsonl from '@deepseek-ai/dsh-session-persistence-jsonl'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
@@ -22,6 +22,7 @@ import { scopeOf } from '@deepseek-ai/dsh-scope'
 import { SEARCH, selectionContract, type ConnectionView } from '../src/shared/index.ts'
 import type { WebSearchRequest, WebSearchResult } from '@deepseek-ai/dsh-web'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createSessionAgent } from './fixtures/session-agent.ts'
 import { inertEnhanced } from './fixtures/enhanced.ts'
 import { installCapability, liveSession, Pairings, Sessions, SessionStorage, ToolRestriction, selectionDomain, routeFacts, type Capability, type OptionsCodec } from '../src/host/index.ts'
 
@@ -59,7 +60,6 @@ async function presetHost(persistence = false) {
   cleanups.push(() => ctx.fiber.dispose())
   ctx.baseUrl = pathToFileURL(process.cwd() + '/').href
   await ctx.plugin(Loader)
-  // rc.1 testkit still works on rc.2 after supplying the new public projection dependency.
   await mountAgentLoopTestDependencies(ctx, { tools: { mode: 'native' } })
   await ctx.plugin(AgentLoop)
   await mountWebSettings(ctx, root)
@@ -77,9 +77,9 @@ async function presetHost(persistence = false) {
   await ctx.agentPresets.register({ id: 'standard', plugins: [{ id: 'tool-web', name: 'cordis:webForTest' }] })
   expect(await ctx.agentPresets.resolve()).toEqual({ id: 'standard' })
   const plugin = await ctx.plugin({ inject: ['web'], apply: (scope: Context) => installFixture(scope, () => settings) })
-  const create = (id: string, parent?: string) => ctx.agents.create({
+  const create = (id: string, parent?: string) => createSessionAgent(ctx, {
     sessionId: SessionId(id), agentOptions: { provider: 'fixture', model: 'fixture' },
-    ...(parent === undefined ? {} : { meta: { parentSession: SessionId(parent), isSeeded: true }, inheritedEventCount: SessionLogOffset(0), seed: [] }),
+    ...(parent === undefined ? {} : { meta: { parentSession: SessionId(parent), isSeeded: true } }),
     setup: async agentCtx => { await ctx.agentPresets.mount(agentCtx) },
   })
   return { ctx, plugin, create, configure: (value: SettingsValue) => { settings = value } }
@@ -213,10 +213,9 @@ it.each([false, true])('immediately hides the native tool after a child selectio
   const { ctx, plugin, create } = await presetHost()
   const parent = await create('parent')
   cleanups.push(() => parent.dispose())
-  const child = await ctx.agents.create({
+  const child = await createSessionAgent(ctx, {
     sessionId: SessionId('child'), agentOptions: { provider: 'fixture', model: 'child' },
     meta: { parentSession: parent.agent.id, origin: 'subagent', isSeeded: fork },
-    ...(fork ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
     setup: async agentCtx => { await ctx.agentPresets.mount(agentCtx) },
   })
   cleanups.push(() => child.dispose())
@@ -239,14 +238,13 @@ it.each([false, true].flatMap(fork => [null, 'builtin:test'].map(connectionId =>
     const { ctx, plugin, create } = await presetHost(true)
     const parent = await create('race-parent')
     cleanups.push(() => parent.dispose())
-    const original = await ctx.agents.create({
+    const original = await createSessionAgent(ctx, {
       sessionId: SessionId('race-child'), agentOptions: { provider: 'fixture', model: 'child' },
       meta: { parentSession: parent.agent.id, origin: 'subagent', isSeeded: fork },
-      ...(fork ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
       setup: async agentCtx => { await ctx.agentPresets.mount(agentCtx) },
     })
     const { id, header } = original.agent.session
-    await (ctx.sessions as unknown as SessionStore).flush(original.agent.session)
+    await ctx.sessions.flush(original.agent.session)
     await original.dispose()
     await plugin.dispose()
     expect(ctx.agents.get(id)).toBeUndefined()

@@ -8,11 +8,10 @@
  */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PROFILE_PACKAGE } from 'dsh-tool-web-enhanced-core/shared'
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest'
 import { type App, browserRequired, chromiumPath, openApp } from './harness/browser.ts'
 import { artifacts } from './harness/environment.ts'
-import { openPluginsPanel } from './harness/navigation.ts'
+import { openBundle } from './harness/navigation.ts'
 import { type WebServer, startWeb } from './harness/web.ts'
 
 const e2e = inject('e2e')
@@ -31,18 +30,11 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Plugins page', 
     await server?.stop()
   })
 
-  const detail = () => app.page.locator(`[data-plugin-detail="${PROFILE_PACKAGE}"]`)
-
   it('lists the bundle with its own title, both plugin rows, and the menu row', async () => {
-    const { page } = app
-    await openPluginsPanel(page)
-    const card = page.locator(`[data-plugin-package="${PROFILE_PACKAGE}"]`)
-    await card.getByText('Web Tools Enhanced').waitFor()
-    await card.getByRole('button', { name: /^View / }).click()
-    await detail().getByRole('heading', { name: 'Web Tools Enhanced' }).waitFor()
-    await detail().getByText('Web Search Enhanced', { exact: true }).waitFor()
-    await detail().getByText('Web Fetch Enhanced', { exact: true }).waitFor()
-    await detail().getByText('Web Connection Menu').waitFor()
+    const detail = await openBundle(app.page)
+    await detail.getByText('Web Search Enhanced', { exact: true }).waitFor()
+    await detail.getByText('Web Fetch Enhanced', { exact: true }).waitFor()
+    await detail.getByText('Web Connection Menu').waitFor()
     await app.screenshot('plugins-bundle')
   })
 

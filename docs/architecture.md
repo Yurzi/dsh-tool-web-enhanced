@@ -24,7 +24,7 @@
 
 本项目不做：覆盖或改写原生工具的定义（增强工具用新名字，理由见[组合](#组合profile-patch)）、改写 tool-web 的 HTML→Markdown 转换（增强工具直接调用 tool-web 导出的格式化函数）、切换会话连接的模型工具（显式参数覆盖它的全部用途，又不留下看不到的状态）、自动重试或自动 fallback（失败后由 Agent 用增强工具改换 provider）。
 
-当前开发、CI 与隔离 e2e 固定 DSH **0.3.0-rc.1**、Cordis **4.2.0**、include/loader **1.2.0**、Schemastery **3.20.0**；要求 Node **^24.22.3 || >=26.13.1**。发布包仍声明本小版本内的最低兼容边界，不以源码 HEAD 代替已发布包。
+当前开发、CI 与隔离 e2e 固定 DSH **0.4.0-rc.1**、Cordis **4.3.0**、include/loader **1.3.0**、Schemastery **3.21.0**；要求 Node **^24.22.3 || >=26.13.1**。发布包仍声明本小版本内的最低兼容边界，不以源码 HEAD 代替已发布包。
 
 ## DSH 的 web 接缝
 
@@ -133,7 +133,7 @@ profile 对 base profile 只叠加一层 patch（[cordis.patch.yml](../packages/
 - **停用 `web-search-deepseek`。** 它的能力由 search 的 `native` 连接 `deepseek-messages` 承接，避免同时注册重复的 `deepseek-official` provider；DSH 0.2.2-rc.5 起内置的“网页搜索与获取”设置页只要 `web` 行存在就会挂载，并把 `search-enhanced` / `fetch-enhanced`（带各自 `title` 与多语言 `description`）作为可选 provider 列出。
 - **保留 `web-deepseek-api` 与 `web-fetch-http`。** 它们注册的 provider 未被选中，不参与路由，是手动退路。
 - **ui 行不依赖插件行。** 插件向 ui 注册是可选注入，任一或两个插件行停用时 ui 照常激活；被停用的能力不会回退到别的 provider，调用报 `WEB_PROVIDER_CONFIGURED_MISSING`。
-- **增强工具不经 preset 组合。** 两个插件从 Host 行把增强工具注册到全局工具层，所有 agent preset（含没有原生工具的 minimal）与 base profile 都会带上；这是 DSH 官方可选 bundle 的做法，DSH 不提供往具名 preset 插行的 patch 操作。也不做同名覆盖：Web profile 里 tool-web 挂在 preset 的 `config.plugins` 里，Host 行注册的同名工具会被它遮蔽，base profile 里重名注册直接失败，覆盖还等于 fork tool-web 的契约。
+- **增强工具不经 preset 组合。** 两个插件从 Host 行把增强工具注册到全局工具层，standard、cordis、PTC、minimal 与 base profile 都会带上。chat 仅放行原生 `web_search` 和 `web_fetch`；这是 DSH 官方可选 bundle 的做法，DSH 不提供往具名 preset 插行的 patch 操作。也不做同名覆盖：Web profile 里 tool-web 挂在 preset 的 `config.plugins` 里，Host 行注册的同名工具会被它遮蔽，base profile 里重名注册直接失败，覆盖还等于 fork tool-web 的契约。
 
 升级与退出路径（前身 0.1.x 的移除、路由残留预检）见 [设计文档 · 从 0.1.x 升级](design.md#从-01x-升级)。
 
@@ -414,6 +414,8 @@ core 是只有源码的私有包，`package.json` 的 `exports` 指向 `src`，�
 
 ## 浏览器面
 
+Cordis 4.3 的关联服务注入键使用冒号（`remote:credentials`、`remote:searchConnections`、`remote:fetchConnections`）。注入后仍通过 `scope.remote.credentials` 等属性读取。
+
 浏览器面按“能力的数据与命令归插件，可视化的选择集中在 ui”划分；ui 对插件没有任何依赖。界面文案与交互见 [设计文档 · 会话选择](design.md#会话选择)。
 
 | 槽位 / 入口 | 注册者 | 说明 |
@@ -422,7 +424,7 @@ core 是只有源码的私有包，`package.json` 的 `exports` 指向 `src`，�
 | `command/executed` 事件 | 各插件 | core `followHostCommand`：本浏览器执行完同名 Host 命令后，`ConnectionSelectionStore.invalidateSession(sessionId)` 让该会话的视图重读，并让模型记忆失效（`pairings.invalidate()`）；事件不带参数，所以每次执行都算 |
 | `plugins.row.config`（键 `dsh-tool-web-enhanced-profile#<行 id>`） | 各插件 | 行设置页，由 core 骨架按目录组成；只在本行运行时注册（`configForms.whileServed`）；写入前用本插件的 `resolveSettings` 校验写入后的完整文档；页面内的写入串行（见下） |
 | 浏览器服务 `webConnections` | ui | 分区与路由事实的注册表 |
-| `conversation.input.right` | ui | 两个能力共用的一个连接按钮与菜单；按钮读取输入栏为模型选择器设置的 `--dsh-composer-model-text-display` / `--dsh-composer-model-icon-display`，与它一起收起，不自设断点 |
+| `conversation.input.right` | ui | 两个能力共用的一个连接按钮与菜单；输入栏把 `--dsh-composer-model-text-display` 限定在模型选择器，右侧按钮根据祖先行的 `data-model-compact` 隐藏文本，同时保留连接状态标记 |
 | `plugins.bundle.activation`（键为 profile 包名） | ui | 首次启用提示，跑与概览相同的升级预检 |
 | `plugins.detail.section` | ui | profile 详情页的概览：两侧路由、插件行是否停用、升级预检与修复 |
 

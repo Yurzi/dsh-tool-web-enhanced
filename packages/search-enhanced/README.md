@@ -1,6 +1,6 @@
 # dsh-web-search-enhanced
 
-Requires DSH `>=0.3.0-rc.1 <0.4.0-0` and Node `^24.22.3 || >=26.13.1`. Development and isolated end-to-end tests target the exact published DSH `0.3.0-rc.1` release.
+Requires DSH `>=0.4.0-rc.1 <0.5.0-0` and Node `^24.22.3 || >=26.13.1`. Development and isolated end-to-end tests target the exact published DSH `0.4.0-rc.1` release.
 
 Search half of [dsh-tool-web-enhanced-profile](../profile/README.md).
 **Install the profile, not this package**: the profile mounts this package as
@@ -56,6 +56,8 @@ only their error messages are restated.
   conversation's choice or model memory, is refused when the conversation
   turned search off, and runs through the same execution layer; a backend
   failure tells the Agent to pick another provider.
+  The chat preset allows only native web tools. Its `web_search` still
+  uses the selected connection.
 
 - **Where the query goes.** Every connection sends the query to the service
   named in its label (a model connection: to the model's provider). Model

@@ -12,3 +12,11 @@ export async function assembleStep(ctx: Context, agent: Agent) {
     toolStep: ToolStep.capture(ctx.tools, agent),
   })
 }
+
+/** Isolate one tool's return type from the PTC SDK's fenced TypeScript declarations. */
+export function ptcOutputType(sdk: string, name: string): string {
+  const declaration = sdk.split('```ts\n').find(block => block.startsWith('tools.' + name + ': (args: '))
+  const output = declaration?.split(' => Promise<')[1]?.split('>\n```')[0]
+  if (!output) throw new Error('Missing PTC output declaration for ' + name)
+  return output
+}

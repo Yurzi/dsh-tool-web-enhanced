@@ -35,10 +35,14 @@ function loadBundle(): CommandUiModule {
       return modules[normalized]
     })
   } } }
-  const script = readFileSync(new URL(import.meta.resolve('@deepseek-ai/dsh-client-ui-commands/client')), 'utf8')
   const nodeStructuredClone = runInThisContext('structuredClone') as typeof structuredClone
-  runInNewContext(script, { window: loaderWindow, console, navigator, queueMicrotask, structuredClone: nodeStructuredClone, AbortController })
-  return loaded as CommandUiModule
+  function load(id: string): unknown {
+    const script = readFileSync(new URL(import.meta.resolve(id)), 'utf8')
+    runInNewContext(script, { window: loaderWindow, console, navigator, queueMicrotask, structuredClone: nodeStructuredClone, AbortController })
+    return loaded
+  }
+  modules['@deepseek-ai/dsh-client-commands'] = load('@deepseek-ai/dsh-client-commands/client')
+  return load('@deepseek-ai/dsh-client-ui-commands/client') as CommandUiModule
 }
 
 const bundle = loadBundle()
@@ -113,7 +117,7 @@ export function commandUiHarness(spec: HostCommandsSpec): CommandUiHarness {
   const runtime = (): CommandUiRuntime => {
     if (root === undefined) throw new Error('command UI is not mounted')
     const service = root.get('commandUi')
-    if (service === undefined) throw new Error('command UI runtime is not running')
+    if (!(service instanceof ObservedRuntime)) throw new Error('command UI runtime is not running')
     return service
   }
   const menu = (): CommandSource => {
@@ -158,7 +162,7 @@ export function commandUiHarness(spec: HostCommandsSpec): CommandUiHarness {
     executed,
     async mount(ctx) {
       root = ctx
-      ctx.provide('remote.commands', this.remote)
+      ctx.provide('remote:commands', this.remote)
       ctx.provide('inputTriggers', {
         registerSource(registeredSource: CommandSource) {
           source = registeredSource

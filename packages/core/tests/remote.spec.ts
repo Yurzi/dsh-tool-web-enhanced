@@ -6,13 +6,14 @@ import { Context, type Message } from '@deepseek-ai/cordis'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import * as SessionPersistenceJsonl from '@deepseek-ai/dsh-session-persistence-jsonl'
-import { SessionId, SessionLogOffset, type SessionStore } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import { RemoteError, type PeerId, type PeerScope } from '@deepseek-ai/dsh-typert-protocol'
 import { mountSessionController } from './fixtures/session-controller.ts'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createSessionAgent } from './fixtures/session-agent.ts'
 import { selectionContract, type ConnectionView, type ProviderView } from '../src/shared/selection.ts'
 import type { OptionsCodec } from '../src/host/capability.ts'
 import type { SessionModel } from '../src/host/model.ts'
@@ -249,11 +250,10 @@ describe('connection Remote failure boundary', () => {
   })
 
   async function child(h: Host, id: string, fork: boolean) {
-    const handle = await h.ctx.agents.create({
+    const handle = await createSessionAgent(h.ctx, {
       // Another model than the parent's: its memory, written by the parent's set, does not apply.
       sessionId: SessionId(id), agentOptions: { provider: 'fixture', model: 'child' },
       meta: { cwd: h.root, parentSession: h.agent.session.id, origin: 'subagent', isSeeded: fork },
-      ...(fork ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
     })
     cleanups.push(() => handle.dispose())
     // The controller reserves child Sessions for subagent routing.
@@ -291,12 +291,12 @@ describe('connection Remote failure boundary', () => {
   })
 
   async function makeCold(h: Host, handle: Awaited<ReturnType<Host['ctx']['agents']['create']>>) {
-    const sessions = h.ctx.sessions as unknown as SessionStore
+    const sessions = h.ctx.sessions
     await sessions.flush(handle.agent.session)
     const id = handle.agent.session.id
     await handle.dispose()
     expect(h.ctx.agents.get(id)).toBeUndefined()
-    expect((h.ctx.sessions as unknown as SessionStore).get(id)).toBeUndefined()
+    expect(h.ctx.sessions.get(id)).toBeUndefined()
     expect(await h.ctx.sessionPersistence.stat(id)).toMatchObject({ header: { id } })
     return id
   }
@@ -320,7 +320,7 @@ describe('connection Remote failure boundary', () => {
     expect(await h.invoke('get', { sessionId: id })).toMatchObject({ selection: { connectionId: null, revision: 1 } })
     expect(describedModels).toEqual([undefined, undefined, undefined])
     expect(h.ctx.agents.get(id)).toBeUndefined()
-    expect((h.ctx.sessions as unknown as SessionStore).get(id)).toBeUndefined()
+    expect(h.ctx.sessions.get(id)).toBeUndefined()
     expect(created).toEqual([])
     expect(await h.pairings.list()).toEqual([])
     expect((await h.storage.domain()).table('selections').get(id)).toMatchObject({ connectionId: null, revision: 1 })
@@ -367,10 +367,9 @@ describe('connection Remote failure boundary', () => {
   it.each([false, true])('restores an ordinary JSONL cold Session through the real controller and writes model memory (user fork=%s)', async fork => {
     for (const method of ['get', 'set'] as const) {
       const h = await host({ persistence: true })
-      const original = await h.ctx.agents.create({
+      const original = await createSessionAgent(h.ctx, {
         sessionId: SessionId('cold-ordinary-' + method), agentOptions: { provider: 'fixture', model: 'm' },
         meta: { cwd: h.root, ...(fork ? { parentSession: h.agent.id, isSeeded: true } : {}) },
-        ...(fork ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
       })
       cleanups.push(() => original.dispose())
       const id = await makeCold(h, original)

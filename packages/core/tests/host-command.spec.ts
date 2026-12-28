@@ -6,11 +6,12 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import { afterEach, expect, it } from 'vitest'
+import { createSessionAgent, type SessionAgentOptions } from './fixtures/session-agent.ts'
 import { SEARCH, FETCH } from '../src/shared/index.ts'
 import type { TuiCommandTreeProvider } from '../src/host/terminal.ts'
 import * as searchPlugin from '../../search-enhanced/src/index.ts'
@@ -59,10 +60,9 @@ async function host(options: { search?: object; fetch?: object; terminal?: boole
     ctx.llm.registerConfigurableProviders([{ provider: 'deepseek-account', displayName: 'Account', settingsNs: MODEL_SETTINGS_NS, settingsPath: ['routes', 'deepseek-account'] }])
     ctx.provide('deepseekAccount', { resolveRequestCredential: async () => undefined } as never)
   }
-  const create = async (id: string, meta = {}, seeded = false) => {
-    const handle = await ctx.agents.create({ sessionId: SessionId(id), meta,
+  const create = async (id: string, meta: SessionAgentOptions['meta'] = {}) => {
+    const handle = await createSessionAgent(ctx, { sessionId: SessionId(id), meta,
       agentOptions: { provider: options.account ? 'deepseek-account' : 'fixture', model: 'fixture' },
-      ...(seeded ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
     })
     cleanups.push(() => handle.dispose())
     return handle.agent
@@ -129,7 +129,7 @@ it('writes off and connections with durable revisions and model memory, includin
 
 it.each([false, true])('writes a subagent without changing model memory (seeded=%s)', async seeded => {
   const h = await host()
-  const child = await h.create('child', { origin: 'subagent', parentSession: h.agent.id, isSeeded: seeded }, seeded)
+  const child = await h.create('child', { origin: 'subagent', parentSession: h.agent.id, isSeeded: seeded })
   expect(await h.run('/setup-search off', child)).toMatchObject({ kind: 'success' })
   const domain = h.ctx.storageDomain.get('web_search_enhanced')!
   expect(domain.table('selections').get(child.id)).toMatchObject({ connectionId: null, revision: 1 })
@@ -180,9 +180,9 @@ it('shows inherited and model sources, then warns for a disabled selected connec
   const h = await host()
   expect(await h.run('/setup-search')).toMatchObject({ text: expect.stringContaining('OpenAlex (builtin:openalex) · the default connection') })
   await h.run('/setup-search builtin:exa')
-  const inherited = await h.create('subagent-fork', { parentSession: h.agent.id, origin: 'subagent', isSeeded: true }, true)
+  const inherited = await h.create('subagent-fork', { parentSession: h.agent.id, origin: 'subagent', isSeeded: true })
   expect(await h.run('/setup-search', inherited)).toMatchObject({ text: expect.stringContaining('Exa (builtin:exa) · copied from the parent session') })
-  const ordinaryFork = await h.create('user-fork', { parentSession: h.agent.id, isSeeded: true }, true)
+  const ordinaryFork = await h.create('user-fork', { parentSession: h.agent.id, isSeeded: true })
   expect(await h.run('/setup-search', ordinaryFork)).toMatchObject({ text: expect.stringContaining('Exa (builtin:exa) · remembered for this model') })
   const model = await h.create('same-model')
   expect(await h.run('/setup-search', model)).toMatchObject({ text: expect.stringContaining('Exa (builtin:exa) · remembered for this model') })

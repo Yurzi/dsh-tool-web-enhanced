@@ -40,22 +40,27 @@
   flex: none;
 }
 
-/*
- * DSH's composer row sets --dsh-composer-model-text-display to none and
- * --dsh-composer-model-icon-display to block when its expanded controls cannot
- * share a line. The button collapses together with the model selector: the
- * labels give way to the globe, which then carries each side's mark.
- */
+/* DSH measures the expanded row and marks it compact, but scopes the
+ * display variables to the model slot. This right-slot button follows the
+ * row marker so its labels and globe marks switch with the model selector. */
 .labels {
-  display: var(--dsh-composer-model-text-display, block);
+  display: block;
   min-width: 0;
 }
 
 .iconMarks {
-  display: var(--dsh-composer-model-icon-display, none);
+  display: none;
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+[data-model-compact] .labels {
+  display: none;
+}
+
+[data-model-compact] .iconMarks {
+  display: block;
 }
 
 /* Search at the globe's top-right corner, fetch at its bottom-right. */

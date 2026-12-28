@@ -9,7 +9,7 @@
 [![npm](https://img.shields.io/npm/v/dsh-tool-web-enhanced-profile?style=flat-square)](https://www.npmjs.com/package/dsh-tool-web-enhanced-profile)
 [![CI](https://github.com/Yurzi/dsh-tool-web-enhanced/actions/workflows/ci.yml/badge.svg)](https://github.com/Yurzi/dsh-tool-web-enhanced/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0--0-536DFE?style=flat-square)](packages/profile/package.json)
+[![DSH](https://img.shields.io/badge/DSH-%3E%3D0.4.0--rc.1%20%3C0.5.0--0-536DFE?style=flat-square)](packages/profile/package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%5E24.22.3%20%7C%7C%20%3E%3D26.13.1-green?style=flat-square)](packages/profile/package.json)
 
 </div>
@@ -30,7 +30,7 @@ DSH 的 `web` 行为 `web_search` 与 `web_fetch` 各指定一个 provider，整
 
 ## 安装
 
-要求：DSH `>=0.3.0-rc.1 <0.4.0-0`，Node.js `^24.22.3 || >=26.13.1`。
+要求：DSH `>=0.4.0-rc.1 <0.5.0-0`，Node.js `^24.22.3 || >=26.13.1`。
 
 只需要安装 profile 包，它会带上另外三个包：
 
@@ -137,7 +137,7 @@ AnySearch 两侧都只支持个人 API key：服务本身有匿名档，但本�
 每个插件行的设置页有一个“增强工具”开关，搜索与抓取各自独立，缺省关闭。打开后：
 
 - 搜索提供 `web_search_enhanced`（参数 `queries` 与 `provider`）和 `list_web_search_providers`，抓取提供 `web_fetch_enhanced`（参数 `url` 与 `provider`）和 `list_web_fetch_providers`。模型面把连接叫 provider，取值就是连接 id（如 `builtin:exa`、`custom:lab`）。Agent 平时仍用 `web_search` / `web_fetch`，需要特定服务（用户点名的、专门的索引、原生工具失败后换一个）时才用它们。
-- 只有在 `web` 行确认把该能力交给本插件、开关打开且设置有效时才注册；所有 agent preset（含 minimal）与 base profile 都有。
+- 只有在 `web` 行确认把该能力交给本插件、开关打开且设置有效时才注册；standard、cordis、PTC、minimal 与 base profile 都有。内置 chat 只允许原生 `web_search` 和 `web_fetch`，仍通过插件选择的连接执行。
 - **只影响之后新建的会话**：会话建立时记下当时已启用的连接，Agent 只能指定其中的连接；之后新启用的服务不进入已有会话，已有会话也看不到这两个工具。之后停用的连接在已有会话里仍可用，删除的连接报“已被删除”；要立即收回，关掉开关（所有会话立即去掉工具）。
 - 显式调用不改会话的选择与模型记忆，菜单不变；会话把该能力关闭时，增强工具同样不可用。执行与原生工具走同一套凭据、端点信任、截止时间与去敏规则。
 - 后端失败时，错误第一段末尾提示换一个 provider；工具超时为搜索 100 s、抓取 130 s。
@@ -189,10 +189,10 @@ dsh-web-search-enhanced 与 dsh-web-fetch-enhanced 的 0.1.x 版本原本各自�
 
 | 包 | 版本 | 作用 |
 | --- | --- | --- |
-| [dsh-tool-web-enhanced-profile](packages/profile/README.md) | 0.1.6 | 要安装的 bundle，不含代码：挂载下面三个包，并在 `web` 行选中两个插件的 provider |
-| [dsh-web-search-enhanced](packages/search-enhanced/README.md) | 0.2.6 | 行 `web-search-enhanced`，`web_search` 的 provider `search-enhanced`，内部切换搜索后端 |
-| [dsh-web-fetch-enhanced](packages/fetch-enhanced/README.md) | 0.2.6 | 行 `web-fetch-enhanced`，`web_fetch` 的 provider `fetch-enhanced`，内部切换抓取后端 |
-| [dsh-tool-web-enhanced-ui](packages/ui/README.md) | 0.1.6 | 行 `tool-web-enhanced-ui`：输入框的连接菜单、首次启用提示与插件页上的组合包概览；不依赖两个插件行 |
+| [dsh-tool-web-enhanced-profile](packages/profile/README.md) | 0.1.7 | 要安装的 bundle，不含代码：挂载下面三个包，并在 `web` 行选中两个插件的 provider |
+| [dsh-web-search-enhanced](packages/search-enhanced/README.md) | 0.2.7 | 行 `web-search-enhanced`，`web_search` 的 provider `search-enhanced`，内部切换搜索后端 |
+| [dsh-web-fetch-enhanced](packages/fetch-enhanced/README.md) | 0.2.7 | 行 `web-fetch-enhanced`，`web_fetch` 的 provider `fetch-enhanced`，内部切换抓取后端 |
+| [dsh-tool-web-enhanced-ui](packages/ui/README.md) | 0.1.7 | 行 `tool-web-enhanced-ui`：输入框的连接菜单、首次启用提示与插件页上的组合包概览；不依赖两个插件行 |
 
 `dsh-tool-web-enhanced-core` 是私有的共享源码，构建时内联进各插件，不发布。
 

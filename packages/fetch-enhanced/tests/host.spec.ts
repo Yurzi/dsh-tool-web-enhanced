@@ -4,7 +4,6 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import type { CreateAgentOptions } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import Gateway from '@deepseek-ai/dsh-api-gateway'
@@ -18,6 +17,7 @@ import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import WebRuntime from '@deepseek-ai/dsh-web'
 import { FETCH, type PairingsView, type ProviderView } from 'dsh-tool-web-enhanced-core/shared'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createSessionAgent, type SessionAgentOptions } from '../../core/tests/fixtures/session-agent.ts'
 import type { FetchSelectionView } from '../src/contract.ts'
 import { installFetch } from '../src/host/runtime.ts'
 import { describeConnections } from '../src/host/connections.ts'
@@ -69,8 +69,8 @@ async function host(options: { storage?: boolean; root?: string; rawSettings?: R
   }
   await ctx.fiber.await()
   if (options.storage !== false) expect(ctx.get('fetchConnections')).toBeDefined()
-  const add = async (id: string, extra: Omit<CreateAgentOptions, 'sessionId'> = {}) => {
-    const handle = await ctx.agents.create({ sessionId: SessionId(id), ...extra })
+  const add = async (id: string, extra: SessionAgentOptions = {}) => {
+    const handle = await createSessionAgent(ctx, { sessionId: SessionId(id), ...extra })
     cleanups.push(() => handle.dispose())
     return handle.agent
   }
@@ -150,7 +150,6 @@ describe('fetchConnections real Host', () => {
     const h = await host({ settings: localSettings(['127.0.0.1/32']) })
     const child = await h.add('child-step', {
       meta: { origin: 'subagent', parentSession: h.one.session.id, isSeeded: seeded },
-      ...(seeded ? { inheritedEventCount: 0 as never, seed: [] } : {}),
       agentOptions: { provider: 'child-provider', model: 'child-model' },
     })
     expect(await h.get(child)).toMatchObject({ source: seeded ? 'inherited' : 'default', selection: { connectionId: 'builtin:local', revision: 0 } })
@@ -175,7 +174,7 @@ describe('fetchConnections real Host', () => {
     const top = await h.add('top-writer', { agentOptions: { provider: 'p', model: 'top' } })
     await h.set({ connectionId: 'builtin:local', expectedRevision: 0 }, top)
     const fork = await h.add('user-fork-writer', {
-      meta: { parentSession: top.session.id, isSeeded: true }, inheritedEventCount: 0 as never, seed: [],
+      meta: { parentSession: top.session.id, isSeeded: true },
       agentOptions: { provider: 'p', model: 'fork' },
     })
     expect(await h.get(fork)).toMatchObject({ source: 'default', selection: { connectionId: 'builtin:local', revision: 0 } })
@@ -230,7 +229,7 @@ describe('fetchConnections real Host', () => {
   it('inherits a seeded subagent_fork once and persists across storage reopening', async () => {
     const h = await host()
     await h.set({ connectionId: null, expectedRevision: 0 })
-    const fork = await h.add('fork', { meta: { origin: 'subagent', parentSession: h.one.session.id, isSeeded: true }, inheritedEventCount: 0 as never, seed: [] })
+    const fork = await h.add('fork', { meta: { origin: 'subagent', parentSession: h.one.session.id, isSeeded: true } })
     expect(await h.get(fork)).toMatchObject({ source: 'inherited', selection: { connectionId: null, revision: 0, options: {} } })
     await h.set({ connectionId: 'builtin:local', expectedRevision: 1 })
     expect((await h.get(fork)).selection.connectionId).toBeNull()

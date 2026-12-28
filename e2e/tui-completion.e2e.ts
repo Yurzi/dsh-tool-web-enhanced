@@ -19,7 +19,7 @@ let tuiRoot: string
 let webTuiRoot: string
 
 function installTui(profileName = 'web'): void {
-  addPlugins(e2e, ['@deepseek-harness-tui/dsh-tui@0.21.2'], {}, profileName)
+  addPlugins(e2e, ['@deepseek-harness-tui/dsh-tui@0.22.1'], {}, profileName)
 }
 const fixture = (name: string) => join(import.meta.dirname, 'fixtures', name)
 const settings = fixture('setup-command-connections.yml')
@@ -38,7 +38,7 @@ describe('Published dsh-TUI with the installed enhanced web profile', () => {
     const require = createRequire(join(profileDir(e2e), 'package.json'))
     webTuiRoot = dirname(require.resolve('@deepseek-harness-tui/dsh-tui/package.json'))
     const packageMeta = JSON.parse(readFileSync(join(webTuiRoot, 'package.json'), 'utf8')) as { version: string; main: string; exports: { '.': { import: string } } }
-    expect(packageMeta.version).toBe('0.21.2')
+    expect(packageMeta.version).toBe('0.22.1')
     expect(packageMeta.exports['.'].import).toBe('./' + packageMeta.main)
     // The launcher owns a separate TUI-only profile over dsh-base, as in a real installation.
     const tuiProfile = 'dsh-tui'

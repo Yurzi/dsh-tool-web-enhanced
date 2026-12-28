@@ -4,11 +4,12 @@ import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createSessionAgent } from '../../core/tests/fixtures/session-agent.ts'
 import { liveSession, Pairings, Sessions as SearchSessions, SelectionConflict } from 'dsh-tool-web-enhanced-core/host'
 import { SearchRestriction, searchDomain, SearchStorage, type StoredSelection, Snapshots, type SearchPlan } from './fixtures/core-host.ts'
 import { searchError } from '../src/search/errors.ts'
@@ -36,8 +37,8 @@ async function setup(records: Record<string, StoredSelection> = {}) {
   let settings = resolveSettings({})
   const sessions = new SearchSessions(ctx, () => settings, storage, pairings, new SearchRestriction(ctx))
   const agent = async (id: string, parent?: string) => {
-    const handle = await ctx.agents.create({ sessionId: SessionId(id), agentOptions: { provider: 'p', model: 'm' },
-      ...(parent === undefined ? {} : { meta: { origin: 'subagent', parentSession: SessionId(parent), isSeeded: true }, inheritedEventCount: SessionLogOffset(0), seed: [] }),
+    const handle = await createSessionAgent(ctx, { sessionId: SessionId(id), agentOptions: { provider: 'p', model: 'm' },
+      ...(parent === undefined ? {} : { meta: { origin: 'subagent', parentSession: SessionId(parent), isSeeded: true } }),
     })
     cleanups.push(() => handle.dispose())
     return handle.agent

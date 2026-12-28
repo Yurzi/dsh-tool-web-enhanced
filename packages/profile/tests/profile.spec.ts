@@ -20,7 +20,7 @@ interface Manifest { name: string; dsh: { bundle: { patch: string } }; dependenc
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as Manifest
 const PROFILE = parse(readFileSync(new URL(`../${manifest.dsh.bundle.patch}`, import.meta.url), 'utf8')) as PatchOptions[]
 
-/** Web rows of @deepseek-ai/dsh-base 0.3.0-rc.1 (packages/bundle/base/cordis.patch.yml); e2e composes the real one. */
+/** Web rows of @deepseek-ai/dsh-base 0.4.0-rc.1 (packages/bundle/base/cordis.patch.yml); e2e composes the real one. */
 const BASE: Row[] = [
   { id: 'web', name: '@deepseek-ai/dsh-web', config: { fetchProvider: 'http' } },
   { id: 'web-search-deepseek', name: '@deepseek-ai/dsh-web-search-deepseek', config: { apiKeyEnv: 'DEEPSEEK_API_KEY' } },

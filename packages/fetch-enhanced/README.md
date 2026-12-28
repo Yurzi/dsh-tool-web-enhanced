@@ -1,6 +1,6 @@
 # dsh-web-fetch-enhanced
 
-Requires DSH `>=0.3.0-rc.1 <0.4.0-0` and Node `^24.22.3 || >=26.13.1`. Development and isolated end-to-end tests target the exact published DSH `0.3.0-rc.1` release.
+Requires DSH `>=0.4.0-rc.1 <0.5.0-0` and Node `^24.22.3 || >=26.13.1`. Development and isolated end-to-end tests target the exact published DSH `0.4.0-rc.1` release.
 
 Fetch half of [dsh-tool-web-enhanced-profile](../profile/README.md).
 **Install the profile, not this package**: the profile mounts this package as
@@ -52,6 +52,8 @@ plus custom adapter connections such as a self-hosted endpoint.
   explicit call never changes the conversation's choice or model memory, is
   refused when the conversation turned fetch off, and runs through the same
   execution layer.
+  The chat preset allows only native web tools. Its `web_fetch` still
+  uses the selected connection.
 
 - **Breaking: address filtering is opt-in.** Both lists empty/absent follows
   upstream any-address fetching, unlike the old public-only default. Either

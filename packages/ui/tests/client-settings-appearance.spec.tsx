@@ -119,9 +119,10 @@ describe('settings appearance regressions', () => {
 
   it('collapses the composer button on DSH\'s compact signal instead of breakpoints of its own', () => {
     const source = menuSource()
-    // The composer row sets these only when its expanded controls cannot share a line (the model selector's contract).
-    expect(rule(source, '.labels')).toContain('display: var(--dsh-composer-model-text-display, block)')
-    expect(rule(source, '.iconMarks')).toContain('display: var(--dsh-composer-model-icon-display, none)')
+    expect(rule(source, '.labels')).toContain('display: block')
+    expect(rule(source, '.iconMarks')).toContain('display: none')
+    expect(rule(source, '[data-model-compact] .labels')).toContain('display: none')
+    expect(rule(source, '[data-model-compact] .iconMarks')).toContain('display: block')
     expect(source).not.toContain('@container')
   })
 

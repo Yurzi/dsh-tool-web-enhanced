@@ -30,7 +30,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-export const inject = ['connection', 'slots', 'locale', 'configForms', 'remote', 'remote.credentials']
+export const inject = ['connection', 'slots', 'locale', 'configForms', 'remote', 'remote:credentials']
 
 export async function apply(ctx: Context): Promise<void> {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'search: dictionaries')
@@ -51,7 +51,7 @@ export async function apply(ctx: Context): Promise<void> {
   })
   const unmount = await ctx.remote.$mount(contract.remoteInfo)
   ctx.effect(() => unmount, 'search: remote')
-  ctx.inject(['remote.searchConnections'], scope => {
+  ctx.inject(['remote:searchConnections'], scope => {
     const remote = scope.remote.searchConnections
     const credentials = new CredentialStatus(() => settings.getSnapshot().value, scope.remote.credentials)
     const route = new SearchRouteStatus(scope.configForms.get<WebSelection>(WEB_ROW))

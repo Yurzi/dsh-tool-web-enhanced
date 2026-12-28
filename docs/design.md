@@ -271,7 +271,7 @@ fetch 的 `local` 有专门的编辑器，见 [fetch local](#fetch-local白名�
 | 本能力的两个增强工具 | **注册条件**：`web` 行确认把该能力路由到本插件、本插件行的“增强工具”开关打开且行设置有效时注册；否则注销 | 不注册 |
 | 已注册的增强工具 | 该 Agent 的会话没有 provider 列表、会话关闭了该能力，或它的选择尚未读到 / 读取失败时，对它隐藏 | 隐藏 |
 
-- **范围**：注册在 DSH 的全局工具层，所以四个 Web preset（含没有原生 web 工具的 minimal）与 base profile 的 Agent 都会得到它们；PTC preset 里它们出现在 `run_code` 的 SDK 中。插件行停用只少该能力的两个工具，ui 行与此无关；用户自己用 allowlist 限制工具的作用域里不保证可见。
+- **范围**：注册在 DSH 的全局工具层，所以 standard、cordis、PTC、minimal 与 base profile 的 Agent 都会得到它们。chat 的白名单只允许原生 `web_search` 和 `web_fetch`；PTC preset 里它们出现在 `run_code` 的 SDK 中。插件行停用只少该能力的两个工具，ui 行与此无关；用户自己用 allowlist 限制工具的作用域里不保证可见。
 - **子 Agent 与 fork**：继承全局工具，不继承父 Agent 的隐藏；各自按自己的会话判断（列表按[继承](#对话的-provider-列表)规则），不拒绝子 Agent。
 - **何时重算**：`web` 行或本插件行的设置更新时重算注册条件；会话选择在菜单或命令里改变时同步隐藏；插件启动时对已有的 Agent 补做；插件卸载时一次撤下定义与隐藏。两个定义要么都注册、要么都不注册：第二个注册失败（例如名字已被别的插件占用）时撤销第一个，不提供工具，只在 Host 日志记一条固定文字的 warn；下一次重算会再试。
 - **生效**：在同步提交完成后、正常模型循环的下一次工具组装生效。Native 模式下 DSH 在下一次请求里追加一条工具增删的 developer 消息；PTC 只改 SDK，没有这条消息。
@@ -568,7 +568,7 @@ URL 原样交给服务（不规范化、不解码），目标能否访问由服�
 
 ### fetch local：白名单与提示
 
-`builtin:local` 是唯一提供可选目标地址预检的连接。传输直接使用 DSH 0.2.2-rc.5 官方 `HttpFetchProvider`；本插件不注入 resolver、不接管 dispatcher，URL、同源重定向、代理、超时与大小上限仍由它执行。
+`builtin:local` 是唯一提供可选目标地址预检的连接。传输直接使用 DSH 0.4.0-rc.1 官方 `HttpFetchProvider`；本插件不注入 resolver、不接管 dispatcher，URL、同源重定向、代理、超时与大小上限仍由它执行。
 
 | 参数 | 缺省（等于原生 `web-fetch-http` 行） |
 | --- | --- |
@@ -771,11 +771,11 @@ Host 日志分两层，按是否可能经手本次请求的凭据区分：
 
 ## 已知限制
 
-每条先写限制：用户能观察到的现象、影响范围与可行的变通；再写原因：上游行为、设计取舍或技术约束。上游的版本未另写时即本项目的 DSH 基线 `0.2.2-rc.5`。
+每条先写限制：用户能观察到的现象、影响范围与可行的变通；再写原因：上游行为、设计取舍或技术约束。上游的版本未另写时即本项目的 DSH 基线 `0.4.0-rc.1`。
 
 - **local 过滤是初始预检而非连接保证**
   - 限制：规则为空时允许任意地址；非空也不能阻止预检与上游二次解析之间的 DNS rebinding，或对后续同源重定向逐跳复验。严格连接地址固定应使用隔离网络或受控代理。
-  - 原因：rc.5 HttpFetchProvider 无公开 resolver/transport 注入接口；维护者接受仅做初始预检，不接管 dispatcher、不新增传输依赖。
+  - 原因：rc.1 HttpFetchProvider 无公开 resolver/transport 注入接口；维护者接受仅做初始预检，不接管 dispatcher、不新增传输依赖。
 - **`web` 行可被更晚的层覆盖**
   - 限制：其他 bundle 或用户层改写 `web` 行会压过 profile 的选择（只写一个字段时另一个也丢失），本插件随之收不到流量。例如 AnySearch 官方的 `@anysearch/anysearch-dsh` 的 profile 层把两个字段都写成 `anysearch`，不要与本组合包一起装。路由提示与升级预检会说明；本插件不做运行时自我修复。
   - 原因：DSH 的层叠语义：更晚的层覆盖更早的层，patch 整体替换目标行的 `config`、不做深合并（见[架构 · 组合](architecture.md#组合profile-patch)）。本仓库只有 profile 的 patch 写 `web` 行；更晚的层改写它也是退出本组合包的正常途径，所以不自我修复。
@@ -826,7 +826,7 @@ Host 日志分两层，按是否可能经手本次请求的凭据区分：
   - 原因：设计取舍：与上游 `dsh-web` 的 `WebRuntime` 一样不做 fallback；会话用的始终是用户自己选的连接，换后端由 Agent 经增强工具显式指定（见[架构 · 定位](architecture.md#定位)）。
 - **增强工具在 minimal preset 里指向不存在的原生工具**
   - 限制：minimal preset 没有原生 `web_search` / `web_fetch`，增强工具描述里的 “Use web_search unless…” 与 `withdrawn` 拒绝的 “web_search_enhanced is unavailable now; use web_search.” 在那里都指向一个不存在的工具。
-  - 原因：增强工具注册在 DSH 的全局工具层，所有 preset（含 minimal）都有；定义与拒绝措辞是静态的，不随 preset 变化（定义一变 DSH 就发工具变更消息并让前缀缓存失效，见[工具与输出](#工具与输出)）。
+  - 原因：增强工具注册在 DSH 的全局工具层，minimal 也有；定义与拒绝措辞是静态的，不随 preset 变化（定义一变 DSH 就发工具变更消息并让前缀缓存失效，见[工具与输出](#工具与输出)）。
 - **增强工具不跟随 preset 里 tool-web 的配置**
   - 限制：查询数、来源数与抓取输出上限取 tool-web 导出的常量，用户在 preset 编辑器里改了这些值，增强工具不跟随。
   - 原因：读 preset 里 tool-web 的配置等于嗅探 DSH 的私有形状，所以只用 `@deepseek-ai/dsh-tool-web` 导出的常量（见[候选](plan.md#候选与待定)）。

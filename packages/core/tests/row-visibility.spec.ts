@@ -12,13 +12,14 @@ import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-test
 import * as SessionPersistenceJsonl from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SessionController from '@deepseek-ai/dsh-api-session-controller'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import { SessionId, SessionLogOffset, type SessionStore } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { isNewConversation } from '../src/host/provider-lists.ts'
 import { scopeOf } from '@deepseek-ai/dsh-scope'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import { afterEach, expect, it } from 'vitest'
+import { createSessionAgent } from './fixtures/session-agent.ts'
 import { SEARCH, FETCH } from '../src/shared/index.ts'
 import * as searchPlugin from '../../search-enhanced/src/index.ts'
 import * as fetchPlugin from '../../fetch-enhanced/src/index.ts'
@@ -139,8 +140,7 @@ it.each([false, true])('classifies a real JSONL resume using public lifecycle bo
   const original = await ctx.agents.create({ sessionId: id, meta: { cwd: root } })
   expect(isNewConversation(original.agent.session)).toBe(true)
   if (nonempty) original.agent.session.append('model/selection', { provider: 'fixture', model: 'fixture' })
-  // Another DSH ambient declaration narrows Context.sessions to ISessions; the mounted service is SessionStore.
-  const sessions = ctx.sessions as unknown as SessionStore
+  const sessions = ctx.sessions
   await sessions.flush(original.agent.session)
   await original.dispose()
   const restored = await ctx.agents.resume({ resumeSessionId: id })
@@ -161,9 +161,8 @@ it.each([false, true])('inherits, never resnapshots, authorization for a Control
   const { ctx, root } = await host(true, true)
   const api = await controller(ctx, root)
   const parent = await api.create({ cwd: root })
-  const child = await ctx.agents.create({
+  const child = await createSessionAgent(ctx, {
     sessionId: SessionId('controller-child'), meta: { parentSession: parent.sessionId, origin: 'subagent', isSeeded: fork },
-    ...(fork ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
   })
   cleanups.push(() => child.dispose())
   expect(isNewConversation(child.agent.session)).toBe(false)

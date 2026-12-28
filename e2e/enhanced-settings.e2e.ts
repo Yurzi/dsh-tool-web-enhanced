@@ -17,7 +17,7 @@ import fetchMeta from '../packages/fetch-enhanced/locale/zh.json'
 import { type App, browserRequired, chromiumPath, openApp, recordBrowserFailure } from './harness/browser.ts'
 import { isolatedContext, addPlugins, artifacts, composedRows, enterIsolatedEnvironment } from './harness/environment.ts'
 import { bootHost } from './harness/host.ts'
-import { openPluginsPanel, newSession, openBundle, openConnectionTab, openConnections, openFetchSettings, openSearchSettings } from './harness/navigation.ts'
+import { newSession, openBundle, openConnectionTab, openConnections, openFetchSettings, openSearchSettings } from './harness/navigation.ts'
 import { reviewScreenshot } from './harness/review.ts'
 import { modelViewport } from './harness/model-visuals.ts'
 import { expectTheme, setTheme } from './harness/theme.ts'
@@ -31,11 +31,7 @@ const matrix = [1280, 768, 390].flatMap(width => (['light', 'dark'] as const).fl
   (['en-US', 'zh-CN'] as const).map(locale => ({ width, scheme, locale }))))
 
 async function chineseSettings(page: Page, capability: typeof SEARCH) {
-  await openPluginsPanel(page, 'zh')
-  const back = page.getByRole('button', { name: /^返回/ }).filter({ hasText: '增强网页工具' })
-  if (await back.isVisible()) await back.click()
-  const bundle = page.locator('[data-plugin-detail="' + PROFILE_PACKAGE + '"]')
-  if (!await bundle.isVisible()) await page.locator('[data-plugin-package="' + PROFILE_PACKAGE + '"]').getByRole('button', { name: /^查看/ }).click()
+  const bundle = await openBundle(page, 'zh')
   const title = capability === SEARCH ? searchMeta.meta.title : fetchMeta.meta.title
   await bundle.getByRole('button', { name: '配置 ' + title, exact: true }).click()
   const settings = page.locator('[data-plugin-row-detail="' + rowConfigKey(capability) + '"]')

@@ -76,11 +76,12 @@ describe.skipIf(chromiumPath === undefined && !browserRequired)('Setup command d
     })
     app = active
     await active.page.getByRole('button', { name: 'Search sessions', exact: true }).click()
-    await active.page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(title)
-    await active.page.getByRole('treeitem').filter({ has: active.page.getByText(title, { exact: true }) }).click()
+    const search = active.page.getByRole('textbox', { name: 'Search sessions', exact: true })
+    await search.fill(title)
+    await active.page.getByRole('treeitem').filter({ hasText: title }).click()
     await active.page.locator('[data-conversation-session="' + sessionId + '"]').waitFor()
     await active.page.getByText('M6 loopback seed completed.', { exact: true }).waitFor()
-    await active.page.getByRole('button', { name: 'Search sessions', exact: true }).click()
+    await search.press('Escape')
     return active
   }
 

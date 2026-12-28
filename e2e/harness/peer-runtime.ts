@@ -42,9 +42,9 @@ export function auditRuntimePeers(directory: string, owners: readonly string[]) 
     paths.add(root)
     instances.set(name, paths)
     if (name.startsWith('@deepseek-ai/dsh-')) {
-      assert.equal(manifest.version, '0.3.0-rc.1', `${name} must use the published target`)
+      assert.equal(manifest.version, '0.4.0-rc.1', `${name} must use the published target`)
     }
-    if (name === '@deepseek-ai/cordis') assert.equal(manifest.version, '4.2.0')
+    if (name === '@deepseek-ai/cordis') assert.equal(manifest.version, '4.3.0')
     const require = createRequire(join(root, 'package.json'))
     for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })) {
       if (dependency === '@deepseek-ai/cordis' || dependency.startsWith('@deepseek-ai/dsh-') || dependency === 'dsh-working-activity') {

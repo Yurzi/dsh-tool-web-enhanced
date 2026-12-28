@@ -1,0 +1,15 @@
+# Enable both tool pairs before chat starts. The loopback request identifies
+# the plugin's local connection by its User-Agent.
+- id: web-search-enhanced
+  config:
+    enhancedTools: true
+- id: web-fetch-enhanced
+  config:
+    version: 2
+    enhancedTools: true
+    defaultConnection: builtin:local
+    connections:
+      builtin:local:
+        options:
+          allowCidrs: ['127.0.0.1/32']
+          userAgent: wfe-e2e/1.0

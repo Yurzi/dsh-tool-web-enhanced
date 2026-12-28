@@ -126,13 +126,13 @@ async function fixture(served = true) {
       return () => { listeners.delete(callback) }
     },
     $mount: vi.fn(async () => {
-      const release = ctx.provide('remote.fetchConnections', fetchConnections)
+      const release = ctx.provide('remote:fetchConnections', fetchConnections)
       return release
     }),
   }
   ctx.provide('remote', remote)
-  ctx.provide('remote.settings', remote.settings)
-  ctx.provide('remote.credentials', remote.credentials)
+  ctx.provide('remote:settings', remote.settings)
+  ctx.provide('remote:credentials', remote.credentials)
   await ctx.plugin(settingsPlugin)
   await ctx.configForms.describe().ensure()
   const locale = new localeModule.LocaleRuntime(ctx)

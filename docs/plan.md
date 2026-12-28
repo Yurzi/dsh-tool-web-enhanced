@@ -55,7 +55,7 @@
 
 - 升级兼容只对上一个已发布版本：升级路径、兼容代码与升级测试只覆盖“上一版 → 本版”，更早版本的兼容不再新增（[开发流程 · 发布与 CI](development.md#发布与-ci)）。
 - 新增后端按[开发流程 · 新增后端](development.md#新增后端)；新的共享抽象进 core 后按[产物的 tree-shaking](development.md#产物的-tree-shaking)核对两侧产物。
-- 模型工具由插件从 Host 行注册到全局工具层，所有 agent preset（含 minimal）与 base profile 都会带上；用新名字，不在 preset 里组合工具行，也不覆盖原生工具（理由见[架构 · 组合](architecture.md#组合profile-patch)）。
+- 模型工具由插件从 Host 行注册到全局工具层，standard、cordis、PTC、minimal 与 base profile 都会带上。chat 仅放行原生 `web_search` 和 `web_fetch`；用新名字，不在 preset 里组合工具行，也不覆盖原生工具（理由见[架构 · 组合](architecture.md#组合profile-patch)）。
 - 按路由与开关注册：只在 `web` 行确认路由到本插件、且运维打开了对应开关时注册，判断不了即不注册；会话关闭时按 Agent 遮住，不能经新工具绕开用户的关闭。
 - 工具定义是静态的：可用 provider 不进 schema 或描述，由列出工具提供；否则设置一改定义就变，触发 DSH 的工具变更消息并让前缀缓存失效。
 - 按对话快照授权：照 DSH 子 agent 路由授权的原则，运维的操作只影响新对话；子对话继承父对话的授权。

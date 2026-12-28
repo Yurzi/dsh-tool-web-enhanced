@@ -3,6 +3,9 @@ import { assembleStep } from '../packages/core/tests/fixtures/step.ts'
 import { appendFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { ToolCallId } from '@deepseek-ai/dsh-llm'
+import { toolCall } from '../packages/core/tests/fixtures/tool-call.ts'
+import { startFetchTarget } from './harness/http.ts'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
@@ -60,6 +63,29 @@ describe('Enhanced tools in real shipped compositions', () => {
     addPlugins(e2e, [profile], plugins, 'base')
     progress('both profiles installed')
     enterIsolatedEnvironment(e2e.env)
+  })
+
+  it('keeps chat restricted to native web tools and routes web_fetch through the plugin', async () => {
+    const host = await bootHost(e2e, [fixture('chat-tools.yml')])
+    const target = await startFetchTarget()
+    try {
+      const chat = await create(host, 'chat')
+      try {
+        await prepareRequest(host, chat.agent)
+        const assembly = await assembleStep(host.ctx, chat.agent)
+        expect(assembly.tools.map(tool => tool.name).toSorted()).toEqual(['web_fetch', 'web_search'])
+        const result = await toolCall(host.ctx, {
+          agent: chat.agent, name: 'web_fetch', arguments: { url: target.url },
+          callId: ToolCallId('chat-fetch'), signal: AbortSignal.timeout(15_000),
+        })
+        expect(result.isError, JSON.stringify(result)).toBe(false)
+        expect(target.userAgents).toEqual(['wfe-e2e/1.0'])
+      } finally {
+        await chat.dispose()
+      }
+    } finally {
+      try { await host.dispose() } finally { await target.close() }
+    }
   })
 
   it.each(['standard', 'cordis', 'ptc', 'minimal'])('offers both pairs to a new %s conversation but not one started before opt-in', async preset => {

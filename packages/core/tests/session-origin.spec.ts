@@ -4,12 +4,13 @@ import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { SessionId, SessionLogOffset, type SessionHeader, type SessionStore } from '@deepseek-ai/dsh-session'
+import { SessionId, type SessionHeader } from '@deepseek-ai/dsh-session'
 import * as SessionPersistenceJsonl from '@deepseek-ai/dsh-session-persistence-jsonl'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
 import { afterEach, expect, it } from 'vitest'
+import { createSessionAgent } from './fixtures/session-agent.ts'
 import { isNewConversation, ProviderLists } from '../src/host/provider-lists.ts'
 import { parentOf, sessionOrigin } from '../src/host/session-origin.ts'
 import { liveSession, Sessions } from '../src/host/sessions.ts'
@@ -67,9 +68,8 @@ it.each(cases)('uses subagent lineage only, leaving ordinary forks independent: 
   const domain = await h.storage.domain()
   await domain.table('selections').put(parentId, { connectionId: 'builtin:parent', revision: 3 })
   await domain.table('provider_lists').put(parentId, ['builtin:parent'])
-  const handle = await h.ctx.agents.create({
+  const handle = await createSessionAgent(h.ctx, {
     sessionId: SessionId('origin-child'), meta: header,
-    ...(header.isSeeded ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
   })
   cleanups.push(() => handle.dispose())
   const { agent } = handle
@@ -109,14 +109,14 @@ it.each(resumedForks)('never backfills a JSONL-resumed ordinary fork (empty=$emp
   const parent = await h.ctx.agents.create({ sessionId: parentId, meta: { cwd: h.root } })
   cleanups.push(() => parent.dispose())
   const event = parent.agent.session.append('model/selection', { provider: 'fixture', model: 'm' })
-  const first = await h.ctx.agents.create({ sessionId: SessionId('durable-fork'),
+  const first = await createSessionAgent(h.ctx, { sessionId: SessionId('durable-fork'),
     meta: { cwd: h.root, isSeeded: true, ...(legacyParent ? { parentSession: parentId } : {}) },
-    seed: empty ? [] : [event], inheritedEventCount: SessionLogOffset(empty ? 0 : 1) })
+    seed: empty ? [] : [event] })
   expect(first.agent.session.firstLifecycleSeq).toBe(first.agent.session.inheritedEventCount)
   expect(isNewConversation(first.agent.session)).toBe(true)
   const domain = await h.storage.domain()
   if (stored !== undefined) await domain.table('provider_lists').put(first.agent.id, [...stored])
-  const store = h.ctx.sessions as unknown as SessionStore
+  const store = h.ctx.sessions
   await store.flush(first.agent.session)
   await first.dispose()
   const restored = await h.ctx.agents.resume({ resumeSessionId: SessionId('durable-fork') })
@@ -135,8 +135,7 @@ it.each([0, 3])('retains an ordinary historical fork’s own selection (revision
   const record = { connectionId: null, revision, ...(revision === 0 ? { inherited: true } : {}) }
   await domain.table('selections').put(id, record)
   await domain.table('selections').put(parentId, { connectionId: 'builtin:parent', revision: 9 })
-  const handle = await h.ctx.agents.create({ sessionId: id, seed: [], inheritedEventCount: SessionLogOffset(0),
-    meta: { parentSession: parentId, isSeeded: true } })
+  const handle = await createSessionAgent(h.ctx, { sessionId: id, meta: { parentSession: parentId, isSeeded: true } })
   cleanups.push(() => handle.dispose())
   expect((await h.sessions.current(liveSession(handle.agent))).selection).toMatchObject({ connectionId: null, revision })
   expect(domain.table('selections').get(id)).toEqual(record)
@@ -146,9 +145,8 @@ it.each([false, true])('does not write model memory from subagent selection chan
   const h = await host()
   const model = { provider: 'fixture', model: 'm' }
   await h.pairings.set(model, 'builtin:default')
-  const handle = await h.ctx.agents.create({ sessionId: SessionId('child-memory'), agentOptions: model,
-    meta: { parentSession: parentId, origin: 'subagent', isSeeded: seeded },
-    ...(seeded ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}) })
+  const handle = await createSessionAgent(h.ctx, { sessionId: SessionId('child-memory'), agentOptions: model,
+    meta: { parentSession: parentId, origin: 'subagent', isSeeded: seeded } })
   cleanups.push(() => handle.dispose())
   await h.sessions.change(liveSession(handle.agent), { connectionId: null }, 0)
   expect(await h.pairings.get(model)).toBe('builtin:default')

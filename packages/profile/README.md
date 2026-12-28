@@ -1,6 +1,6 @@
 # dsh-tool-web-enhanced-profile
 
-Requires DSH `>=0.3.0-rc.1 <0.4.0-0` and Node `^24.22.3 || >=26.13.1`. Development and isolated end-to-end tests target the exact published DSH `0.3.0-rc.1` release.
+Requires DSH `>=0.4.0-rc.1 <0.5.0-0` and Node `^24.22.3 || >=26.13.1`. Development and isolated end-to-end tests target the exact published DSH `0.4.0-rc.1` release.
 
 A DeepSeek Harness **bundle** — the package users install. It carries no code:
 its [`cordis.patch.yml`](cordis.patch.yml) mounts the two plugins it depends
@@ -24,7 +24,8 @@ Remote search and fetch services start off; turn them on in each plugin row's
 settings page. Each row also has an Enhanced tools switch (off by default) that
 lets the Agent pick a connection per call with `web_search_enhanced` /
 `web_fetch_enhanced` in conversations started afterwards; see the plugin
-READMEs.
+READMEs. The built-in chat preset allows only the native `web_search` and
+`web_fetch` tools. Both still use the providers selected by this bundle.
 
 Remove dsh-web-search-enhanced 0.1.x and dsh-web-fetch-enhanced 0.1.x (the old
 standalone bundles) before installing: they insert the same row ids. Their

@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.1.7 (2026-12-29)
+
+### Breaking
+
+- Require DSH `>=0.4.0-rc.1 <0.5.0-0`, Cordis `~4.3.0` and Schemastery `^3.21.0`. DSH 0.3 users should keep profile 0.1.6.
+- The built-in chat preset allows only `web_search` and `web_fetch`. Use standard mode for explicit provider selection by the model.
+
+### dsh-tool-web-enhanced-profile 0.1.7
+
+- Pin search and fetch to **0.2.7** and the UI to **0.1.7** in the packed profile. Existing provider routes and connection settings are preserved.
+
+### dsh-tool-web-enhanced-ui 0.1.7
+
+- Collapse the connection labels with the model selector on narrow screens and retain the status marks on the globe.
+
+### dsh-web-search-enhanced 0.2.7
+
+- Use the Cordis service keys `remote:credentials` and `remote:searchConnections` for the browser settings and connection menu.
+
+### dsh-web-fetch-enhanced 0.2.7
+
+- Use `remote:credentials` and `remote:fetchConnections`. Verify that the native chat fetch tool still routes through the selected connection.
+
+### Development
+
+- Test against DSH 0.4.0-rc.1 and TUI 0.22.1. Update command loading, inherited sessions, PTC SDK checks, plugin navigation and the workspace picker.
+
 ## v0.1.6 (2026-12-14)
 
 ### Breaking

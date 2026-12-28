@@ -1,6 +1,6 @@
 /** Real rc.1 Agents and Web preset ancestry; scripted model transport, no timer-based synchronization. */
 import { mountSessionController } from '../../core/tests/fixtures/session-controller.ts'
-import { assembleStep } from '../../core/tests/fixtures/step.ts'
+import { assembleStep, ptcOutputType } from '../../core/tests/fixtures/step.ts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -15,7 +15,7 @@ import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-test
 import AgentPresets from '@deepseek-ai/dsh-agent-preset-registry'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { LlmAdapter, createUserMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import { SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import Storage from '@deepseek-ai/dsh-storage'
 import * as StorageDomain from '@deepseek-ai/dsh-storage-domain'
 import * as StorageJson from '@deepseek-ai/dsh-storage-json'
@@ -26,6 +26,7 @@ import { FETCH, SEARCH } from 'dsh-tool-web-enhanced-core/shared'
 import { installSearch as installOtherCapability } from '../../search-enhanced/src/host/runtime.ts'
 import { resolveSettings as resolveOtherSettings } from '../../search-enhanced/src/settings/resolve.ts'
 import { afterEach, expect, it, vi } from 'vitest'
+import { createSessionAgent } from '../../core/tests/fixtures/session-agent.ts'
 import { Pairings, Sessions, SessionStorage, ToolRestriction, routeFacts } from 'dsh-tool-web-enhanced-core/host'
 import { installFetch } from '../src/host/runtime.ts'
 import { optionsCodec, type FetchOptions } from '../src/host/options.ts'
@@ -68,9 +69,9 @@ async function presetHost(initial: FetchSettings = {}, preset: 'standard' | 'min
   else await ctx.agentPresets.register({ id: 'standard', plugins: [{ id: 'tool-web', name: 'cordis:webForTest' }] })
   expect(await ctx.agentPresets.resolve()).toEqual({ id: preset })
   const plugin = await ctx.plugin({ inject: ['web'], apply: (scope: Context) => { installFetch(scope, () => settings) } })
-  const create = (id: string, parent?: string) => ctx.agents.create({
+  const create = (id: string, parent?: string) => createSessionAgent(ctx, {
     sessionId: SessionId(id), agentOptions: { provider: 'fixture', model: 'fixture' },
-    ...(parent === undefined ? {} : { meta: { parentSession: SessionId(parent), origin: 'subagent', isSeeded: true }, inheritedEventCount: SessionLogOffset(0), seed: [] }),
+    ...(parent === undefined ? {} : { meta: { parentSession: SessionId(parent), origin: 'subagent', isSeeded: true } }),
     setup: async agentCtx => { await ctx.agentPresets.mount(agentCtx) },
   })
   const update = async (value: FetchSettings) => {
@@ -403,10 +404,9 @@ it.each([false, true])('inherits the provider list into a child before its first
   const { ctx, create } = await presetHost({ enhancedTools: true })
   const parent = await create('enhanced-parent')
   cleanups.push(() => parent.dispose())
-  const child = await ctx.agents.create({
+  const child = await createSessionAgent(ctx, {
     sessionId: SessionId('enhanced-child'),
     meta: { parentSession: parent.agent.id, origin: 'subagent', isSeeded: fork },
-    ...(fork ? { seed: [], inheritedEventCount: SessionLogOffset(0) } : {}),
     setup: scope => { ctx.agentPresets.composeFrom(scope, parent.agent.ctx) },
   })
   cleanups.push(() => child.dispose())
@@ -422,11 +422,8 @@ it('includes both enhanced definitions in the shipped PTC SDK, never as direct m
   const assembly = await assembleStep(ctx, handle.agent)
   expect(assembly.tools.map(tool => tool.name)).toEqual(['run_code'])
   const sdk = assembly.sections.find(section => section.name === 'tools:sdk')!.text
-  for (const name of enhancedNames) expect(sdk).toContain(name)
-  const outputMap = sdk.slice(sdk.indexOf('interface ToolOutputMap'))
-  const outputType = (name: string) => outputMap.match(new RegExp('^  ' + name + ': ([\\s\\S]*?)(?=^  [A-Za-z_]|^\\})', 'mu'))![1]!
-  expect(outputType(FETCH.tools.action)).toContain('provider: string;')
-  expect(outputType(FETCH.tools.list)).toContain('sessionProviderTurnedOff: boolean;')
+  expect(ptcOutputType(sdk, FETCH.tools.action)).toContain('provider: string;')
+  expect(ptcOutputType(sdk, FETCH.tools.list)).toContain('sessionProviderTurnedOff: boolean;')
 })
 
 it('unloading this plugin removes only its enhanced pair, not the other capability', async () => {

@@ -71,7 +71,9 @@ declare module 'vitest' {
  * profile installs; workers additionally disable Node's global search paths.
  * Proxy and registry settings are kept: pnpm needs them to reach the registry.
  */
-const LEAKY = /^(DSH_|DEEPSEEK_|VITEST|NODE_OPTIONS$|NODE_PATH$|NODE_ENV$)/
+// Keep the Web workspace picker in the isolated browser, even on Linux
+// workstations where DSH can find a native display and Zenity.
+const LEAKY = /^(DISPLAY$|WAYLAND_DISPLAY$|DSH_|DEEPSEEK_|VITEST|NODE_OPTIONS$|NODE_PATH$|NODE_ENV$)/
 
 /**
  * Build the run's environment and create its directories.

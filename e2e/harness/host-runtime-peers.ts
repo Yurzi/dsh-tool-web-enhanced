@@ -38,8 +38,8 @@ function isHostPeer(name: string): boolean {
 }
 
 function assertVersion(name: string, version: string | undefined): void {
-  if (name === '@deepseek-ai/cordis') assert.equal(version, '4.2.0')
-  else if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(version, '0.3.0-rc.1', name)
+  if (name === '@deepseek-ai/cordis') assert.equal(version, '4.3.0')
+  else if (name.startsWith('@deepseek-ai/dsh-')) assert.equal(version, '0.4.0-rc.1', name)
 }
 
 /** Emitted-JS probe plus the public boot table. Node require conditions may differ from ESM import conditions; dynamic expressions are not claimed exhausted. */
